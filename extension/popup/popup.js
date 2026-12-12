@@ -1,7 +1,14 @@
-import { QUADRANTS, countTabsByQuadrant, getTabQuadrant, toggleTabQuadrant } from "../quadrants.js";
+import {
+  QUADRANTS,
+  countTabsByQuadrant,
+  getTabQuadrant,
+  removeTabFromQuadrant,
+  toggleTabQuadrant
+} from "../quadrants.js";
 
 const titleElement = document.getElementById("current-tab-title");
 const statusElement = document.getElementById("status");
+const removeButton = document.getElementById("remove");
 
 function span(className, text) {
   const element = document.createElement("span");
@@ -36,6 +43,7 @@ async function render() {
     button.classList.toggle("current", isCurrent);
     button.setAttribute("aria-pressed", String(isCurrent));
   }
+  removeButton.disabled = currentKey === null;
   titleElement.textContent = tab.title || "Current tab";
 }
 
@@ -56,5 +64,12 @@ for (const button of quadrantButtons) {
     )
   );
 }
+
+removeButton.addEventListener("click", () =>
+  act(async (tab) => {
+    const removedKey = await removeTabFromQuadrant(tab.id);
+    return removedKey ? `Removed from ${QUADRANTS[removedKey].title}` : "Not in a quadrant";
+  })
+);
 
 render();

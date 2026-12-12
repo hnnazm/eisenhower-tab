@@ -73,6 +73,24 @@ header {
   padding: 1px 7px;
 }
 
+#remove {
+  display: block;
+  width: calc(100% - 20px);
+  margin: 0 10px 4px;
+  padding: 7px;
+  border: 1px solid #44474d;
+  border-radius: 8px;
+  background: transparent;
+  color: #f1f1f1;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#remove:hover:not(:disabled) { background: #2b2d31; }
+#remove:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
+#remove:disabled { opacity: 0.4; cursor: default; }
+
 footer {
   display: flex;
   justify-content: space-between;

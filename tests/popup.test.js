@@ -112,3 +112,40 @@ test("clicking the highlighted quadrant takes the tab out and says so", async ()
   assert.equal(fake.groupOf(current.id), null);
   assert.deepEqual(pressedQuadrants(document), []);
 });
+
+test("the remove button is enabled only while the tab is in a quadrant", async () => {
+  const current = fake.addTab({ active: true });
+  let document = await openPopup();
+  assert.equal(document.getElementById("remove").disabled, true);
+
+  fake.addGroup({ tabIds: [current.id], title: "👥 Delegate", color: "yellow" });
+  document = await openPopup();
+  assert.equal(document.getElementById("remove").disabled, false);
+});
+
+test("the remove button takes the tab out of its quadrant and says so", async () => {
+  const current = fake.addTab({ active: true });
+  fake.addGroup({ tabIds: [current.id], title: "🗑️ Eliminate", color: "grey" });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  document.getElementById("remove").click();
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Removed from 🗑️ Eliminate");
+  assert.equal(fake.groupOf(current.id), null);
+  assert.equal(document.getElementById("remove").disabled, true);
+});
+
+test("the remove button reports when the tab already left its quadrant", async () => {
+  const current = fake.addTab({ active: true });
+  fake.addGroup({ tabIds: [current.id], title: "🔥 Do Now", color: "red" });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+  await fake.chrome.tabs.ungroup(current.id);
+
+  document.getElementById("remove").click();
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Not in a quadrant");
+});
