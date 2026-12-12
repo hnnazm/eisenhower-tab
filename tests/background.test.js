@@ -141,3 +141,57 @@ test("a failed tab-group change is logged and later shortcuts still work", async
   await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
   assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
 });
+
+test("renaming a label renames its groups in every window", async () => {
+  const inFirstWindow = fake.addTab({ windowId: 1 });
+  const inSecondWindow = fake.addTab({ windowId: 2 });
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", inFirstWindow);
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", inSecondWindow);
+
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  await fake.settle();
+
+  assert.equal(fake.groupOf(inFirstWindow.id).title, "Today");
+  assert.equal(fake.groupOf(inSecondWindow.id).title, "Today");
+});
+
+test("swapping two labels keeps each tab in its quadrant", async () => {
+  const doTab = fake.addTab();
+  const scheduleTab = fake.addTab();
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", doTab);
+  await fake.chrome.commands.onCommand.dispatch("quadrant-schedule", scheduleTab);
+
+  await fake.chrome.storage.sync.set({ labels: { do: "📅 Schedule", schedule: "🔥 Do Now" } });
+  await fake.settle();
+
+  assert.equal(fake.groupOf(doTab.id).title, "📅 Schedule");
+  assert.equal(fake.groupOf(scheduleTab.id).title, "🔥 Do Now");
+});
+
+test("other storage changes are ignored", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const tab = fake.addTab();
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+
+  await fake.chrome.storage.sync.set({ somethingElse: true });
+  await fake.settle();
+
+  assert.equal(warn.mock.callCount(), 0);
+  assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
+});
+
+function menuTitle(id) {
+  return fake.menuItems().find((item) => item.id === id)?.title;
+}
+
+test("the menu uses saved labels, on install and after a change", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  await fake.settle();
+  await fake.chrome.runtime.onInstalled.dispatch({ reason: "install" });
+  assert.equal(menuTitle("quadrant-do"), "Today — Urgent & Important");
+
+  await fake.chrome.storage.sync.set({ labels: { do: "Right now" } });
+  await fake.settle();
+  assert.equal(menuTitle("quadrant-do"), "Right now — Urgent & Important");
+  assert.deepEqual(fake.menuErrors(), []);
+});

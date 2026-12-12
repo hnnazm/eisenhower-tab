@@ -62,3 +62,21 @@ export async function countTabsByQuadrant(windowId) {
   }
   return counts;
 }
+
+// Renames the groups of every quadrant whose label changed, in all windows.
+// Every affected group is found before any is renamed, so swapping two labels
+// can't merge their groups.
+export async function renameQuadrantGroups(oldQuadrants, newQuadrants) {
+  const renames = [];
+  for (const key of Object.keys(newQuadrants)) {
+    const from = oldQuadrants[key].title;
+    const to = newQuadrants[key].title;
+    if (from === to) continue;
+    for (const group of await chrome.tabGroups.query({ title: from })) {
+      renames.push({ groupId: group.id, title: to });
+    }
+  }
+  for (const { groupId, title } of renames) {
+    await chrome.tabGroups.update(groupId, { title });
+  }
+}
