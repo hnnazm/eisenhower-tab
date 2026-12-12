@@ -1,0 +1,64 @@
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { installFakeChrome } from "./fake-chrome.js";
+import { toggleTabQuadrant } from "../extension/quadrants.js";
+
+let fake;
+
+beforeEach(() => {
+  fake = installFakeChrome();
+});
+
+test("toggling an ungrouped tab creates the quadrant group with its title and colour", async () => {
+  const tab = fake.addTab();
+
+  const result = await toggleTabQuadrant(tab.id, "do");
+
+  assert.equal(result, "added");
+  const group = fake.groupOf(tab.id);
+  assert.equal(group.title, "🔥 Do Now");
+  assert.equal(group.color, "red");
+});
+
+test("toggling reuses the window's existing quadrant group", async () => {
+  const first = fake.addTab();
+  const second = fake.addTab();
+  await toggleTabQuadrant(first.id, "do");
+
+  await toggleTabQuadrant(second.id, "do");
+
+  assert.equal(fake.groups(1).length, 1);
+  assert.equal(fake.groupOf(second.id).id, fake.groupOf(first.id).id);
+});
+
+test("quadrant groups are kept separate per window", async () => {
+  const inFirstWindow = fake.addTab({ windowId: 1 });
+  const inSecondWindow = fake.addTab({ windowId: 2 });
+  await toggleTabQuadrant(inFirstWindow.id, "do");
+
+  await toggleTabQuadrant(inSecondWindow.id, "do");
+
+  assert.equal(fake.tab(inSecondWindow.id).windowId, 2);
+  assert.equal(fake.groupOf(inSecondWindow.id).windowId, 2);
+  assert.equal(fake.groupOf(inSecondWindow.id).title, "🔥 Do Now");
+});
+
+test("toggling a tab already in the quadrant ungroups it", async () => {
+  const tab = fake.addTab();
+  await toggleTabQuadrant(tab.id, "do");
+
+  const result = await toggleTabQuadrant(tab.id, "do");
+
+  assert.equal(result, "removed");
+  assert.equal(fake.groupOf(tab.id), null);
+});
+
+test("toggling a tab in another quadrant moves it there", async () => {
+  const tab = fake.addTab();
+  await toggleTabQuadrant(tab.id, "do");
+
+  const result = await toggleTabQuadrant(tab.id, "schedule");
+
+  assert.equal(result, "added");
+  assert.equal(fake.groupOf(tab.id).title, "📅 Schedule");
+});

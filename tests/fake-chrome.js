@@ -1,0 +1,163 @@
+// In-memory stand-in for the parts of the chrome.* API the extension uses.
+// Every API call yields to the event loop first, like the real async API, so
+// interleaving bugs show up in tests.
+
+const TAB_GROUP_ID_NONE = -1;
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+function createEvent() {
+  const listeners = [];
+  return {
+    addListener(listener) {
+      listeners.push(listener);
+    },
+    dispatch(...args) {
+      return Promise.all(listeners.map((listener) => listener(...args)));
+    }
+  };
+}
+
+export function createFakeChrome() {
+  const tabs = new Map();
+  const groups = new Map();
+  let nextTabId = 1;
+  let nextGroupId = 100;
+  let lastFocusedWindowId = 1;
+
+  async function call(operation) {
+    await tick();
+    return operation();
+  }
+
+  function requireTab(tabId) {
+    const tab = tabs.get(tabId);
+    if (!tab) throw new Error(`No tab with id: ${tabId}.`);
+    return tab;
+  }
+
+  function requireGroup(groupId) {
+    const group = groups.get(groupId);
+    if (!group) throw new Error(`No group with id: ${groupId}.`);
+    return group;
+  }
+
+  // Chrome deletes a group as soon as its last tab leaves it.
+  function pruneEmptyGroups() {
+    for (const group of groups.values()) {
+      if (![...tabs.values()].some((tab) => tab.groupId === group.id)) {
+        groups.delete(group.id);
+      }
+    }
+  }
+
+  function tabMatches(tab, query) {
+    if (query.active !== undefined && tab.active !== query.active) return false;
+    if (query.windowId !== undefined && tab.windowId !== query.windowId) return false;
+    if (query.groupId !== undefined && tab.groupId !== query.groupId) return false;
+    if ((query.lastFocusedWindow || query.currentWindow) && tab.windowId !== lastFocusedWindowId) {
+      return false;
+    }
+    return true;
+  }
+
+  function groupMatches(group, query) {
+    if (query.windowId !== undefined && group.windowId !== query.windowId) return false;
+    if (query.title !== undefined && group.title !== query.title) return false;
+    return true;
+  }
+
+  function createGroup(windowId) {
+    const group = { id: nextGroupId++, windowId, title: "", color: "grey", collapsed: false };
+    groups.set(group.id, group);
+    return group;
+  }
+
+  const chrome = {
+    tabs: {
+      get: (tabId) => call(() => ({ ...requireTab(tabId) })),
+
+      query: (query = {}) =>
+        call(() =>
+          [...tabs.values()].filter((tab) => tabMatches(tab, query)).map((tab) => ({ ...tab }))
+        ),
+
+      group: ({ tabIds, groupId, createProperties }) =>
+        call(() => {
+          const targets = [].concat(tabIds).map(requireTab);
+          const group =
+            groupId === undefined
+              ? createGroup(createProperties?.windowId ?? targets[0].windowId)
+              : requireGroup(groupId);
+          for (const tab of targets) {
+            tab.groupId = group.id;
+            tab.windowId = group.windowId;
+          }
+          pruneEmptyGroups();
+          return group.id;
+        }),
+
+      ungroup: (tabIds) =>
+        call(() => {
+          for (const tab of [].concat(tabIds).map(requireTab)) {
+            tab.groupId = TAB_GROUP_ID_NONE;
+          }
+          pruneEmptyGroups();
+        })
+    },
+
+    tabGroups: {
+      TAB_GROUP_ID_NONE,
+
+      get: (groupId) => call(() => ({ ...requireGroup(groupId) })),
+
+      query: (query = {}) =>
+        call(() =>
+          [...groups.values()].filter((group) => groupMatches(group, query)).map((group) => ({ ...group }))
+        ),
+
+      update: (groupId, properties) =>
+        call(() => ({ ...Object.assign(requireGroup(groupId), properties) }))
+    },
+
+    commands: {
+      onCommand: createEvent()
+    }
+  };
+
+  return {
+    chrome,
+
+    addTab({ windowId = 1, active = false, title = "Tab" } = {}) {
+      if (active) {
+        for (const tab of tabs.values()) {
+          if (tab.windowId === windowId) tab.active = false;
+        }
+      }
+      const tab = { id: nextTabId++, windowId, active, title, groupId: TAB_GROUP_ID_NONE };
+      tabs.set(tab.id, tab);
+      return { ...tab };
+    },
+
+    tab: (tabId) => ({ ...requireTab(tabId) }),
+
+    groups: (windowId) =>
+      [...groups.values()].filter((group) => windowId === undefined || group.windowId === windowId),
+
+    groupOf: (tabId) => {
+      const { groupId } = requireTab(tabId);
+      return groupId === TAB_GROUP_ID_NONE ? null : { ...requireGroup(groupId) };
+    },
+
+    focusWindow(windowId) {
+      lastFocusedWindowId = windowId;
+    }
+  };
+}
+
+// Installs a fresh fake as the global `chrome` the extension code reads.
+export function installFakeChrome() {
+  const fake = createFakeChrome();
+  globalThis.chrome = fake.chrome;
+  return fake;
+}

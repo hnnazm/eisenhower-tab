@@ -1,0 +1,40 @@
+// Eisenhower Matrix quadrants, backed by native tab groups. The groups are the
+// only state: a tab's quadrant is whichever quadrant its group's title matches.
+export const QUADRANTS = {
+  do: { key: "do", title: "🔥 Do Now", subtitle: "Urgent & Important", color: "red" },
+  schedule: { key: "schedule", title: "📅 Schedule", subtitle: "Important, Not Urgent", color: "blue" },
+  delegate: { key: "delegate", title: "👥 Delegate", subtitle: "Urgent, Not Important", color: "yellow" },
+  eliminate: { key: "eliminate", title: "🗑️ Eliminate", subtitle: "Not Urgent, Not Important", color: "grey" }
+};
+
+function quadrantKeyForTitle(title) {
+  return Object.keys(QUADRANTS).find((key) => QUADRANTS[key].title === title) ?? null;
+}
+
+async function getTabQuadrant(tab) {
+  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return null;
+  const group = await chrome.tabGroups.get(tab.groupId);
+  return quadrantKeyForTitle(group.title);
+}
+
+// Joins the window's existing group for the quadrant, or creates it.
+async function addTabToQuadrant(tab, quadrant) {
+  const [existing] = await chrome.tabGroups.query({ windowId: tab.windowId, title: quadrant.title });
+  if (existing) {
+    await chrome.tabs.group({ tabIds: [tab.id], groupId: existing.id });
+    return;
+  }
+  const groupId = await chrome.tabs.group({ tabIds: [tab.id], createProperties: { windowId: tab.windowId } });
+  await chrome.tabGroups.update(groupId, { title: quadrant.title, color: quadrant.color });
+}
+
+// Moves the tab into the quadrant, or takes it out if it is already there.
+export async function toggleTabQuadrant(tabId, quadrantKey) {
+  const tab = await chrome.tabs.get(tabId);
+  if ((await getTabQuadrant(tab)) === quadrantKey) {
+    await chrome.tabs.ungroup(tab.id);
+    return "removed";
+  }
+  await addTabToQuadrant(tab, QUADRANTS[quadrantKey]);
+  return "added";
+}
