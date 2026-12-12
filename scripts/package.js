@@ -1,12 +1,14 @@
 // Builds the Chrome Web Store upload: the committed extension/ folder, zipped
-// with manifest.json at its root, in dist/release/. That folder holds only
+// with manifest.json at its root next to the committed LICENSE, in
+// dist/release/. That folder holds only
 // this package, because a release uploads everything in it.
 //
 // With --tag vX.Y.Z, as a release passes it, the tag must name the manifest's
 // version, and that version's CHANGELOG.md section becomes
 // dist/release-notes.md.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -17,13 +19,18 @@ function fail(message) {
   process.exit(1);
 }
 
-// A file as committed, or "" if the commit doesn't have it.
-function committed(path) {
+// A file's bytes as committed, or null if the commit doesn't have it.
+function committedBytes(path) {
   try {
-    return git("show", `HEAD:${path}`);
+    return execFileSync("git", ["show", `HEAD:${path}`], { stdio: "pipe" });
   } catch {
-    return "";
+    return null;
   }
+}
+
+// A file's text as committed, or "" if the commit doesn't have it.
+function committed(path) {
+  return committedBytes(path)?.toString("utf8").trim() ?? "";
 }
 
 // The body of a "## [1.2.3] - date" or "## 1.2.3" section, up to the next
@@ -54,11 +61,21 @@ if (notes === "") {
   fail(`CHANGELOG.md has no notes for ${version}; add a "## [${version}]" section before releasing.`);
 }
 
+const license = committedBytes("LICENSE");
+if (!license) {
+  fail("No LICENSE is committed; the package must carry the license it is released under.");
+}
+
 const releaseDir = join(root, "dist", "release");
 const zip = join(releaseDir, `${name}-${version}.zip`);
 rmSync(releaseDir, { recursive: true, force: true });
 mkdirSync(releaseDir, { recursive: true });
-git("archive", "--format=zip", "--output", zip, "HEAD:extension");
+// git archive adds files only from disk, so the committed LICENSE goes
+// through a scratch copy.
+const scratch = mkdtempSync(join(tmpdir(), "package-"));
+writeFileSync(join(scratch, "LICENSE"), license);
+git("archive", "--format=zip", "--output", zip, `--add-file=${join(scratch, "LICENSE")}`, "HEAD:extension");
+rmSync(scratch, { recursive: true, force: true });
 console.log(relative(root, zip));
 if (notes !== null) {
   const notesFile = join(root, "dist", "release-notes.md");
