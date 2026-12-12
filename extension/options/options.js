@@ -1,6 +1,9 @@
-import { QUADRANTS, applyLabels } from "../config.js";
+import { QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "../config.js";
 
 const statusElement = document.getElementById("status");
+
+// Chrome's own command for opening the popup.
+const OPEN_POPUP_COMMAND = "_execute_action";
 
 async function savedLabels() {
   const { labels = {} } = await chrome.storage.sync.get("labels");
@@ -78,4 +81,44 @@ document.getElementById("reset").addEventListener("click", async () => {
   showStatus("Reset to defaults");
 });
 
+function shortcutRow(action, shortcut) {
+  const row = document.createElement("tr");
+  for (const text of [action, shortcut || "Not set"]) {
+    const cell = document.createElement("td");
+    cell.textContent = text;
+    row.append(cell);
+  }
+  return row;
+}
+
+// Quadrant actions are listed under their current label.
+async function renderShortcuts() {
+  const quadrants = await loadQuadrants();
+  const commands = await chrome.commands.getAll();
+  const shortcutOf = new Map(commands.map((command) => [command.name, command.shortcut]));
+  const actions = [
+    ...Object.values(quadrants).map((quadrant) => [quadrant.title, quadrantActionId(quadrant.key)]),
+    ["Remove from quadrant", REMOVE_ACTION_ID],
+    ["Open the popup", OPEN_POPUP_COMMAND]
+  ];
+  document
+    .querySelector("#shortcuts tbody")
+    .replaceChildren(...actions.map(([action, name]) => shortcutRow(action, shortcutOf.get(name))));
+}
+
+document.getElementById("change-shortcuts").addEventListener("click", () => {
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+});
+
+// Quadrant actions are named by label, wherever the labels were changed.
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.labels) renderShortcuts();
+});
+
+// Shortcuts are changed in another tab, so re-read them on coming back.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") renderShortcuts();
+});
+
 renderFields();
+renderShortcuts();

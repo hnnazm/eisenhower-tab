@@ -31,3 +31,7 @@ h2 { font-size: 14px; margin-top: 24px; }
 
 #status { min-height: 1em; }
 #status.error { color: #d93025; }
+
+#shortcuts { border-collapse: collapse; width: 100%; }
+#shortcuts th, #shortcuts td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #8884; }
+#shortcuts th { font-weight: 600; }

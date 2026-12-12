@@ -2,7 +2,23 @@
 // Every API call yields to the event loop first, like the real async API, so
 // interleaving bugs show up in tests.
 
+import { readFileSync } from "node:fs";
+
 const TAB_GROUP_ID_NONE = -1;
+
+const manifest = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8"));
+
+// Chrome binds each command's suggested key, and lists a command to open the
+// popup for every extension that has one.
+function initialShortcuts() {
+  return new Map([
+    ["_execute_action", { description: "", shortcut: "" }],
+    ...Object.entries(manifest.commands ?? {}).map(([name, command]) => [
+      name,
+      { description: command.description ?? "", shortcut: command.suggested_key?.default ?? "" }
+    ])
+  ]);
+}
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -26,6 +42,9 @@ export function createFakeChrome() {
   let lastFocusedWindowId = 1;
   const failures = new Map();
   const menuItems = new Map();
+  const shortcuts = initialShortcuts();
+  const openedUrls = [];
+  let optionsPageOpens = 0;
   const syncStorage = new Map();
   const pendingEvents = [];
   const menuErrors = [];
@@ -130,6 +149,11 @@ export function createFakeChrome() {
           return group.id;
         }),
 
+      create: ({ url }) =>
+        call("tabs.create", () => {
+          openedUrls.push(url);
+        }),
+
       ungroup: (tabIds) =>
         call("tabs.ungroup", () => {
           for (const tab of [].concat(tabIds).map(requireTab)) {
@@ -154,11 +178,19 @@ export function createFakeChrome() {
     },
 
     commands: {
+      getAll: () =>
+        call("commands.getAll", () =>
+          [...shortcuts.entries()].map(([name, command]) => ({ name, ...command }))
+        ),
       onCommand: createEvent()
     },
 
     runtime: {
-      onInstalled: createEvent()
+      onInstalled: createEvent(),
+      openOptionsPage: () =>
+        call("runtime.openOptionsPage", () => {
+          optionsPageOpens += 1;
+        })
     },
 
     storage: {
@@ -228,6 +260,15 @@ export function createFakeChrome() {
       const { groupId } = requireTab(tabId);
       return groupId === TAB_GROUP_ID_NONE ? null : { ...requireGroup(groupId) };
     },
+
+    // Rebinds a command, as the user would on chrome://extensions/shortcuts.
+    setShortcut(name, shortcut) {
+      shortcuts.get(name).shortcut = shortcut;
+    },
+
+    openedUrls: () => [...openedUrls],
+
+    optionsPageOpens: () => optionsPageOpens,
 
     // Waits for every storage.onChanged listener fired so far to finish.
     async settle() {

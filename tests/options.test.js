@@ -26,7 +26,7 @@ async function until(predicate, description) {
 // Opens the options page the manifest declares and waits for its fields.
 async function openOptions() {
   const pageUrl = new URL(manifest.options_ui.page, extensionDir);
-  const { document } = new JSDOM(readFileSync(pageUrl, "utf8")).window;
+  const { document } = new JSDOM(readFileSync(pageUrl, "utf8"), { pretendToBeVisual: true }).window;
   globalThis.document = document;
   instance += 1;
   await import(`${new URL("options.js", pageUrl).href}?instance=${instance}`);
@@ -120,4 +120,57 @@ test("a failed save is reported as an error", async () => {
 
   assert.equal(status.textContent, "MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded");
   assert.ok(status.classList.contains("error"));
+});
+
+function shortcutRows(document) {
+  return [...document.querySelectorAll("#shortcuts tbody tr")].map((row) =>
+    [...row.cells].map((cell) => cell.textContent)
+  );
+}
+
+test("lists each action with its shortcut, or \"Not set\"", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  fake.setShortcut("quadrant-delegate", "");
+  const document = await openOptions();
+  await until(() => shortcutRows(document).length > 0, "shortcut rows");
+
+  assert.deepEqual(shortcutRows(document), [
+    ["Today", "Alt+Shift+1"],
+    ["📅 Schedule", "Alt+Shift+2"],
+    ["👥 Delegate", "Not set"],
+    ["🗑️ Eliminate", "Alt+Shift+4"],
+    ["Remove from quadrant", "Not set"],
+    ["Open the popup", "Not set"]
+  ]);
+});
+
+test("\"Change shortcuts\" opens Chrome's shortcuts page", async () => {
+  const document = await openOptions();
+
+  document.getElementById("change-shortcuts").click();
+  await until(() => fake.openedUrls().length > 0, "a new tab");
+
+  assert.deepEqual(fake.openedUrls(), ["chrome://extensions/shortcuts"]);
+});
+
+test("shortcuts refresh when you come back to the page", async () => {
+  const document = await openOptions();
+  await until(() => shortcutRows(document).length > 0, "shortcut rows");
+
+  fake.setShortcut("quadrant-remove", "Alt+Shift+0");
+  document.dispatchEvent(new document.defaultView.Event("visibilitychange"));
+  await until(() => shortcutRows(document)[4][1] !== "Not set", "refreshed shortcuts");
+
+  assert.deepEqual(shortcutRows(document)[4], ["Remove from quadrant", "Alt+Shift+0"]);
+});
+
+test("the shortcut list follows saved label changes", async () => {
+  const document = await openOptions();
+  await until(() => shortcutRows(document).length > 0, "shortcut rows");
+  labelInput(document, "do").value = "Focus";
+
+  await save(document);
+  await until(() => shortcutRows(document)[0][0] !== "🔥 Do Now", "relabelled shortcuts");
+
+  assert.deepEqual(shortcutRows(document)[0], ["Focus", "Alt+Shift+1"]);
 });
