@@ -11,7 +11,7 @@ function quadrantKeyForTitle(title) {
   return Object.keys(QUADRANTS).find((key) => QUADRANTS[key].title === title) ?? null;
 }
 
-async function getTabQuadrant(tab) {
+export async function getTabQuadrant(tab) {
   if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return null;
   const group = await chrome.tabGroups.get(tab.groupId);
   return quadrantKeyForTitle(group.title);

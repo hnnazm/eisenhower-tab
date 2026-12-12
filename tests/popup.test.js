@@ -70,3 +70,45 @@ test("shows the current tab's title, falling back to \"Current tab\" when Chrome
   document = await openPopup();
   assert.equal(document.getElementById("current-tab-title").textContent, "Current tab");
 });
+
+function pressedQuadrants(document) {
+  return [...document.querySelectorAll('button.quadrant[aria-pressed="true"]')].map((button) => button.dataset.key);
+}
+
+test("highlights the quadrant the current tab is in", async () => {
+  const current = fake.addTab({ active: true });
+  fake.addGroup({ tabIds: [current.id], title: "📅 Schedule", color: "blue" });
+
+  const document = await openPopup();
+
+  assert.deepEqual(pressedQuadrants(document), ["schedule"]);
+  assert.equal(quadrantButton(document, "do").getAttribute("aria-pressed"), "false");
+});
+
+test("clicking a quadrant moves the current tab there and says so", async () => {
+  const current = fake.addTab({ active: true });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  quadrantButton(document, "schedule").click();
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Moved to 📅 Schedule");
+  assert.equal(fake.groupOf(current.id).title, "📅 Schedule");
+  assert.deepEqual(pressedQuadrants(document), ["schedule"]);
+  assert.equal(quadrantButton(document, "schedule").querySelector(".count").textContent, "1");
+});
+
+test("clicking the highlighted quadrant takes the tab out and says so", async () => {
+  const current = fake.addTab({ active: true });
+  fake.addGroup({ tabIds: [current.id], title: "🔥 Do Now", color: "red" });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  quadrantButton(document, "do").click();
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Removed from 🔥 Do Now");
+  assert.equal(fake.groupOf(current.id), null);
+  assert.deepEqual(pressedQuadrants(document), []);
+});

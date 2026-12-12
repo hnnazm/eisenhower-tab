@@ -1,13 +1,16 @@
-import { QUADRANTS, countTabsByQuadrant } from "../quadrants.js";
+import { QUADRANTS, countTabsByQuadrant, getTabQuadrant, toggleTabQuadrant } from "../quadrants.js";
 
-function span(className, text = "") {
+const titleElement = document.getElementById("current-tab-title");
+const statusElement = document.getElementById("status");
+
+function span(className, text) {
   const element = document.createElement("span");
   element.className = className;
   element.textContent = text;
   return element;
 }
 
-const buttons = Object.values(QUADRANTS).map((quadrant) => {
+const quadrantButtons = Object.values(QUADRANTS).map((quadrant) => {
   const button = document.createElement("button");
   button.className = "quadrant";
   button.dataset.key = quadrant.key;
@@ -16,13 +19,42 @@ const buttons = Object.values(QUADRANTS).map((quadrant) => {
   return button;
 });
 
-async function render() {
+async function currentTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab;
+}
+
+// Redraws everything from the tab groups, which are the only state. The DOM
+// is only touched once all reads are done.
+async function render() {
+  const tab = await currentTab();
   const counts = await countTabsByQuadrant(tab.windowId);
-  for (const button of buttons) {
+  const currentKey = await getTabQuadrant(tab);
+  for (const button of quadrantButtons) {
+    const isCurrent = button.dataset.key === currentKey;
     button.querySelector(".count").textContent = String(counts[button.dataset.key]);
+    button.classList.toggle("current", isCurrent);
+    button.setAttribute("aria-pressed", String(isCurrent));
   }
-  document.getElementById("current-tab-title").textContent = tab.title || "Current tab";
+  titleElement.textContent = tab.title || "Current tab";
+}
+
+// Runs a change to the current tab, then redraws and reports it.
+async function act(change) {
+  const message = await change(await currentTab());
+  await render();
+  statusElement.textContent = message;
+}
+
+for (const button of quadrantButtons) {
+  const quadrant = QUADRANTS[button.dataset.key];
+  button.addEventListener("click", () =>
+    act(async (tab) =>
+      (await toggleTabQuadrant(tab.id, quadrant.key)) === "removed"
+        ? `Removed from ${quadrant.title}`
+        : `Moved to ${quadrant.title}`
+    )
+  );
 }
 
 render();
