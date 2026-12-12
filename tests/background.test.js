@@ -1,0 +1,68 @@
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { installFakeChrome } from "./fake-chrome.js";
+import { QUADRANTS } from "../extension/quadrants.js";
+
+const manifest = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8"));
+
+let fake;
+let instance = 0;
+
+// background.js registers its listeners on import, so each test imports a
+// fresh copy against a fresh fake.
+async function loadBackground() {
+  instance += 1;
+  await import(`../extension/background.js?instance=${instance}`);
+}
+
+beforeEach(async () => {
+  fake = installFakeChrome();
+  await loadBackground();
+});
+
+test("a quadrant shortcut toggles the tab Chrome passes in", async () => {
+  fake.addTab({ active: true });
+  const passed = fake.addTab({ active: false });
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", passed);
+
+  assert.equal(fake.groupOf(passed.id).title, "🔥 Do Now");
+});
+
+test("every quadrant shortcut in the manifest toggles its own quadrant", async () => {
+  const shortcuts = [
+    ["quadrant-do", "Alt+Shift+1", "do"],
+    ["quadrant-schedule", "Alt+Shift+2", "schedule"],
+    ["quadrant-delegate", "Alt+Shift+3", "delegate"],
+    ["quadrant-eliminate", "Alt+Shift+4", "eliminate"]
+  ];
+
+  for (const [command, key, quadrantKey] of shortcuts) {
+    assert.equal(manifest.commands?.[command]?.suggested_key?.default, key, `${command} shortcut`);
+
+    const tab = fake.addTab();
+    await fake.chrome.commands.onCommand.dispatch(command, tab);
+
+    assert.equal(fake.groupOf(tab.id).title, QUADRANTS[quadrantKey].title, command);
+  }
+});
+
+test("a shortcut without a tab toggles the last-focused window's active tab", async () => {
+  const otherWindowTab = fake.addTab({ windowId: 1, active: true });
+  const focusedWindowTab = fake.addTab({ windowId: 2, active: true });
+  fake.focusWindow(2);
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", undefined);
+
+  assert.equal(fake.groupOf(focusedWindowTab.id).title, "🔥 Do Now");
+  assert.equal(fake.groupOf(otherWindowTab.id), null);
+});
+
+test("commands that aren't quadrant shortcuts are ignored", async () => {
+  const tab = fake.addTab({ active: true });
+
+  await fake.chrome.commands.onCommand.dispatch("some-other-command", tab);
+
+  assert.equal(fake.groupOf(tab.id), null);
+});
