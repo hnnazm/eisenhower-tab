@@ -10,6 +10,7 @@ function referencedFiles() {
     ...Object.values(manifest.icons ?? {}),
     ...Object.values(manifest.action?.default_icon ?? {}),
     manifest.action?.default_popup,
+    manifest.options_ui?.page,
     manifest.background?.service_worker
   ].filter(Boolean);
 }

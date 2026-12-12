@@ -1,0 +1,33 @@
+:root { color-scheme: light dark; }
+
+body {
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 0 16px;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 13px;
+}
+
+h1 { font-size: 18px; }
+h2 { font-size: 14px; margin-top: 24px; }
+.hint { color: GrayText; }
+
+.field {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.field input { padding: 6px 8px; font: inherit; }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#status { min-height: 1em; }
+#status.error { color: #d93025; }

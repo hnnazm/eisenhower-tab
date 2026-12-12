@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Eisenhower Tab Matrix settings</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <h1>Eisenhower Tab Matrix</h1>
+
+  <section>
+    <h2>Quadrant labels</h2>
+    <p class="hint">Each label names its tab group. Leave one blank to use the default.</p>
+    <form id="labels">
+      <div id="label-fields"></div>
+      <div class="actions">
+        <button type="submit">Save</button>
+        <button type="button" id="reset">Reset to defaults</button>
+        <span id="status" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
