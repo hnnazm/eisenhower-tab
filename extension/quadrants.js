@@ -49,20 +49,6 @@ export async function removeTabFromQuadrant(tabId) {
   return quadrantKey;
 }
 
-// Number of tabs in each quadrant of the window, keyed by quadrant. Tabs in
-// groups that aren't quadrants are not counted.
-export async function countTabsByQuadrant(windowId) {
-  const quadrants = await loadQuadrants();
-  const counts = Object.fromEntries(Object.keys(quadrants).map((key) => [key, 0]));
-  const groups = await chrome.tabGroups.query({ windowId });
-  const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(quadrants, group.title)]));
-  for (const tab of await chrome.tabs.query({ windowId })) {
-    const quadrantKey = quadrantByGroupId.get(tab.groupId);
-    if (quadrantKey) counts[quadrantKey] += 1;
-  }
-  return counts;
-}
-
 // Renames the groups of every quadrant whose label changed, in all windows.
 // Every affected group is found before any is renamed, so swapping two labels
 // can't merge their groups.
@@ -79,4 +65,25 @@ export async function renameQuadrantGroups(oldQuadrants, newQuadrants) {
   for (const { groupId, title } of renames) {
     await chrome.tabGroups.update(groupId, { title });
   }
+}
+
+// Tabs listed under their quadrant; tabs in no quadrant (ungrouped, or in the
+// user's own groups) are listed under "inbox". Covers every window unless a
+// windowId is given.
+export async function listTabsByQuadrant(windowId) {
+  const query = windowId === undefined ? {} : { windowId };
+  const quadrants = await loadQuadrants();
+  const groups = await chrome.tabGroups.query(query);
+  const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(quadrants, group.title)]));
+  const lists = Object.fromEntries([...Object.keys(quadrants), "inbox"].map((key) => [key, []]));
+  for (const tab of await chrome.tabs.query(query)) {
+    lists[quadrantByGroupId.get(tab.groupId) ?? "inbox"].push(tab);
+  }
+  return lists;
+}
+
+// Number of tabs in each quadrant of the window, keyed by quadrant.
+export async function countTabsByQuadrant(windowId) {
+  const { inbox, ...lists } = await listTabsByQuadrant(windowId);
+  return Object.fromEntries(Object.entries(lists).map(([key, tabs]) => [key, tabs.length]));
 }

@@ -1,7 +1,12 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeChrome } from "./fake-chrome.js";
-import { countTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../extension/quadrants.js";
+import {
+  countTabsByQuadrant,
+  listTabsByQuadrant,
+  removeTabFromQuadrant,
+  toggleTabQuadrant
+} from "../extension/quadrants.js";
 
 let fake;
 
@@ -141,4 +146,37 @@ test("a blank saved label falls back to the default", async () => {
   await toggleTabQuadrant(tab.id, "do");
 
   assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
+});
+
+function idsByQuadrant(lists) {
+  return Object.fromEntries(Object.entries(lists).map(([key, tabs]) => [key, tabs.map((tab) => tab.id)]));
+}
+
+test("lists tabs from every window under their quadrant", async () => {
+  const doInFirst = fake.addTab({ windowId: 1 });
+  const doInSecond = fake.addTab({ windowId: 2 });
+  const eliminate = fake.addTab({ windowId: 1 });
+  await toggleTabQuadrant(doInFirst.id, "do");
+  await toggleTabQuadrant(doInSecond.id, "do");
+  await toggleTabQuadrant(eliminate.id, "eliminate");
+
+  const lists = await listTabsByQuadrant();
+
+  assert.deepEqual(idsByQuadrant(lists), {
+    do: [doInFirst.id, doInSecond.id],
+    schedule: [],
+    delegate: [],
+    eliminate: [eliminate.id],
+    inbox: []
+  });
+});
+
+test("ungrouped tabs and tabs in your own groups go to the inbox", async () => {
+  const ungrouped = fake.addTab();
+  const inUserGroup = fake.addTab({ windowId: 2 });
+  fake.addGroup({ tabIds: [inUserGroup.id], title: "Research" });
+
+  const lists = await listTabsByQuadrant();
+
+  assert.deepEqual(idsByQuadrant(lists).inbox, [ungrouped.id, inUserGroup.id]);
 });
