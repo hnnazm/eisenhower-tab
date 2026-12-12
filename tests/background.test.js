@@ -115,3 +115,29 @@ test("choosing a menu item runs its action on the clicked tab", async () => {
   await fake.chrome.contextMenus.onClicked.dispatch({ menuItemId: "quadrant-remove" }, clicked);
   assert.equal(fake.groupOf(clicked.id), null);
 });
+
+test("quick shortcuts on two tabs create only one quadrant group", async () => {
+  const first = fake.addTab();
+  const second = fake.addTab();
+
+  await Promise.all([
+    fake.chrome.commands.onCommand.dispatch("quadrant-do", first),
+    fake.chrome.commands.onCommand.dispatch("quadrant-do", second)
+  ]);
+
+  assert.equal(fake.groups(1).length, 1);
+  assert.equal(fake.groupOf(first.id).id, fake.groupOf(second.id).id);
+});
+
+test("a failed tab-group change is logged and later shortcuts still work", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const tab = fake.addTab();
+  fake.failNext("tabs.group", new Error("Tabs cannot be edited right now (user may be dragging a tab)."));
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0].arguments.at(-1)), /Tabs cannot be edited right now/);
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+  assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
+});

@@ -24,11 +24,17 @@ export function createFakeChrome() {
   let nextTabId = 1;
   let nextGroupId = 100;
   let lastFocusedWindowId = 1;
+  const failures = new Map();
   const menuItems = new Map();
   const menuErrors = [];
 
-  async function call(operation) {
+  async function call(name, operation) {
     await tick();
+    const error = failures.get(name);
+    if (error) {
+      failures.delete(name);
+      throw error;
+    }
     return operation();
   }
 
@@ -77,15 +83,15 @@ export function createFakeChrome() {
 
   const chrome = {
     tabs: {
-      get: (tabId) => call(() => ({ ...requireTab(tabId) })),
+      get: (tabId) => call("tabs.get", () => ({ ...requireTab(tabId) })),
 
       query: (query = {}) =>
-        call(() =>
+        call("tabs.query", () =>
           [...tabs.values()].filter((tab) => tabMatches(tab, query)).map((tab) => ({ ...tab }))
         ),
 
       group: ({ tabIds, groupId, createProperties }) =>
-        call(() => {
+        call("tabs.group", () => {
           const targets = [].concat(tabIds).map(requireTab);
           const group =
             groupId === undefined
@@ -100,7 +106,7 @@ export function createFakeChrome() {
         }),
 
       ungroup: (tabIds) =>
-        call(() => {
+        call("tabs.ungroup", () => {
           for (const tab of [].concat(tabIds).map(requireTab)) {
             tab.groupId = TAB_GROUP_ID_NONE;
           }
@@ -111,15 +117,15 @@ export function createFakeChrome() {
     tabGroups: {
       TAB_GROUP_ID_NONE,
 
-      get: (groupId) => call(() => ({ ...requireGroup(groupId) })),
+      get: (groupId) => call("tabGroups.get", () => ({ ...requireGroup(groupId) })),
 
       query: (query = {}) =>
-        call(() =>
+        call("tabGroups.query", () =>
           [...groups.values()].filter((group) => groupMatches(group, query)).map((group) => ({ ...group }))
         ),
 
       update: (groupId, properties) =>
-        call(() => ({ ...Object.assign(requireGroup(groupId), properties) }))
+        call("tabGroups.update", () => ({ ...Object.assign(requireGroup(groupId), properties) }))
     },
 
     commands: {
@@ -189,6 +195,11 @@ export function createFakeChrome() {
 
     focusWindow(windowId) {
       lastFocusedWindowId = windowId;
+    },
+
+    // The next call to the named API method (e.g. "tabs.group") rejects with error.
+    failNext(name, error) {
+      failures.set(name, error);
     }
   };
 }

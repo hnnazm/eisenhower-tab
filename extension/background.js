@@ -33,12 +33,24 @@ function removeAllMenuItems() {
   return new Promise((resolve) => chrome.contextMenus.removeAll(resolve));
 }
 
-chrome.commands.onCommand.addListener(async (command, tab) => {
-  const action = ACTIONS[command];
+async function perform(actionId, tab) {
+  const action = ACTIONS[actionId];
   if (!action) return;
   const target = tab ?? (await lastFocusedActiveTab());
   await action(target.id);
-});
+}
+
+// Group changes take several async calls; running two at once can create the
+// same quadrant group twice, so they run one at a time. Chrome rejects changes
+// it can't make right now (e.g. while a tab is being dragged); those are
+// logged so one failure doesn't stop the actions queued after it.
+let queue = Promise.resolve();
+function enqueue(work) {
+  queue = queue.then(work).catch((error) => console.warn("Eisenhower Tab Matrix:", error));
+  return queue;
+}
+
+chrome.commands.onCommand.addListener((command, tab) => enqueue(() => perform(command, tab)));
 
 chrome.runtime.onInstalled.addListener(async () => {
   await removeAllMenuItems();
@@ -47,7 +59,4 @@ chrome.runtime.onInstalled.addListener(async () => {
   }
 });
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const action = ACTIONS[info.menuItemId];
-  if (action) await action(tab.id);
-});
+chrome.contextMenus.onClicked.addListener((info, tab) => enqueue(() => perform(info.menuItemId, tab)));
