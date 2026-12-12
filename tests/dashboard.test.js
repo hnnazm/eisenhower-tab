@@ -89,3 +89,18 @@ test("the window badge appears only when more than one window is open", async ()
   document = await openDashboard();
   assert.deepEqual(windowBadges(document, "inbox"), ["Window 1", "Window 2"]);
 });
+
+function row(document, tabId) {
+  return document.querySelector(`li.tab[data-tab-id="${tabId}"]`);
+}
+
+test("clicking a tab's title switches to it", async () => {
+  fake.addTab({ windowId: 2, active: true });
+  const target = fake.addTab({ windowId: 2, title: "Spec" });
+  const document = await openDashboard();
+
+  row(document, target.id).querySelector(".title").click();
+  await until(() => fake.focusedWindow() === 2, "the tab's window to focus");
+
+  assert.ok(fake.tab(target.id).active);
+});

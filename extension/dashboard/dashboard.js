@@ -1,5 +1,6 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
 import { listTabsByQuadrant } from "../quadrants.js";
+import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
 
@@ -40,10 +41,15 @@ function windowNumbers(tabs) {
 function tabRow(tab, windowNumber) {
   const row = element("li", "tab");
   row.dataset.tabId = String(tab.id);
-  row.append(element("span", "title", tab.title), element("span", "host", hostOf(tab.url)));
+  const title = element("button", "title", tab.title);
+  title.type = "button";
+  row.append(title, element("span", "host", hostOf(tab.url)));
   if (windowNumber) row.append(element("span", "window", `Window ${windowNumber}`));
   return row;
 }
+
+// The tabs shown by the last render, by id, for the row buttons to act on.
+let shownTabs = new Map();
 
 // Redraws every column from the tab groups. The page's own tab is left out.
 async function render() {
@@ -55,6 +61,7 @@ async function render() {
     Object.entries(lists).map(([key, tabs]) => [key, tabs.filter((tab) => tab.id !== self?.id)])
   );
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
+  shownTabs = new Map(Object.values(listed).flat().map((tab) => [tab.id, tab]));
   for (const [key, section] of sections) {
     const tabs = listed[key];
     section.querySelector(".label").textContent = columns[key].title;
@@ -63,5 +70,12 @@ async function render() {
     section.querySelector(".tabs").replaceChildren(...tabs.map((tab) => tabRow(tab, windowNumberOf.get(tab.windowId))));
   }
 }
+
+document.getElementById("board").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  const tab = shownTabs.get(Number(button?.closest("li.tab")?.dataset.tabId));
+  if (!tab) return;
+  if (button.classList.contains("title")) focusTab(tab);
+});
 
 render();

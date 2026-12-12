@@ -83,6 +83,13 @@ h1 { font-size: 18px; margin: 0; }
 .title {
   flex: 1;
   min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -97,3 +104,6 @@ h1 { font-size: 18px; margin: 0; }
   background: #3c4043;
   color: #c4c7c5;
 }
+
+.title:hover { text-decoration: underline; }
+button:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
