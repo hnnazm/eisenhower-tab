@@ -29,3 +29,7 @@ test("the remove command is declared without a suggested key, keeping suggestion
   const suggested = Object.values(commands).filter((command) => command.suggested_key);
   assert.ok(suggested.length <= 4, `${suggested.length} suggested keys`);
 });
+
+test("manifest asks only for the permissions the extension uses", () => {
+  assert.deepEqual([...manifest.permissions].sort(), ["contextMenus", "tabGroups"]);
+});

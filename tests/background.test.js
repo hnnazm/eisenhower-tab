@@ -75,3 +75,43 @@ test("the remove shortcut takes the tab out of its quadrant", async () => {
 
   assert.equal(fake.groupOf(tab.id), null);
 });
+
+test("installing adds a menu item for each quadrant, then a separator and Remove", async () => {
+  await fake.chrome.runtime.onInstalled.dispatch({ reason: "install" });
+
+  const items = fake.menuItems();
+  const root = items.find((item) => item.id === "quadrant-root");
+  assert.deepEqual(root.contexts, ["page", "action"]);
+  const children = items
+    .filter((item) => item.parentId === "quadrant-root")
+    .map((item) => (item.type === "separator" ? "---" : `${item.id}: ${item.title}`));
+  assert.deepEqual(children, [
+    "quadrant-do: 🔥 Do Now — Urgent & Important",
+    "quadrant-schedule: 📅 Schedule — Important, Not Urgent",
+    "quadrant-delegate: 👥 Delegate — Urgent, Not Important",
+    "quadrant-eliminate: 🗑️ Eliminate — Not Urgent, Not Important",
+    "---",
+    "quadrant-remove: Remove from quadrant"
+  ]);
+});
+
+test("reinstalling doesn't create duplicate menu items", async () => {
+  await fake.chrome.runtime.onInstalled.dispatch({ reason: "install" });
+  const itemCount = fake.menuItems().length;
+
+  await fake.chrome.runtime.onInstalled.dispatch({ reason: "update" });
+
+  assert.deepEqual(fake.menuErrors(), []);
+  assert.equal(fake.menuItems().length, itemCount);
+});
+
+test("choosing a menu item runs its action on the clicked tab", async () => {
+  fake.addTab({ active: true });
+  const clicked = fake.addTab({ active: false });
+
+  await fake.chrome.contextMenus.onClicked.dispatch({ menuItemId: "quadrant-schedule" }, clicked);
+  assert.equal(fake.groupOf(clicked.id).title, "📅 Schedule");
+
+  await fake.chrome.contextMenus.onClicked.dispatch({ menuItemId: "quadrant-remove" }, clicked);
+  assert.equal(fake.groupOf(clicked.id), null);
+});

@@ -24,6 +24,8 @@ export function createFakeChrome() {
   let nextTabId = 1;
   let nextGroupId = 100;
   let lastFocusedWindowId = 1;
+  const menuItems = new Map();
+  const menuErrors = [];
 
   async function call(operation) {
     await tick();
@@ -122,6 +124,27 @@ export function createFakeChrome() {
 
     commands: {
       onCommand: createEvent()
+    },
+
+    runtime: {
+      onInstalled: createEvent()
+    },
+
+    // Like Chrome, a duplicate id is reported as an error rather than ignored.
+    contextMenus: {
+      create(properties) {
+        if (menuItems.has(properties.id)) {
+          menuErrors.push(`Cannot create item with duplicate id ${properties.id}`);
+        } else {
+          menuItems.set(properties.id, { ...properties });
+        }
+        return properties.id;
+      },
+      removeAll(callback) {
+        menuItems.clear();
+        setImmediate(() => callback?.());
+      },
+      onClicked: createEvent()
     }
   };
 
@@ -150,6 +173,11 @@ export function createFakeChrome() {
     },
 
     tab: (tabId) => ({ ...requireTab(tabId) }),
+
+    menuItems: () => [...menuItems.values()],
+
+    menuErrors: () => [...menuErrors],
+
 
     groups: (windowId) =>
       [...groups.values()].filter((group) => windowId === undefined || group.windowId === windowId),
