@@ -1,0 +1,1237 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T13:59:47+00:00",
+  "title": "Design System: Eisenhower Tab Matrix",
+  "extensions": {
+    "colorMeta": {
+      "do": {
+        "role": "primary",
+        "displayName": "Do Now Red",
+        "canonical": "#d93025",
+        "oklch": "oklch(57.8% 0.206 29.0)",
+        "tonalRamp": [
+          "#160605",
+          "#480b07",
+          "#7f0906",
+          "#b6100c",
+          "#e33c2f",
+          "#ff7463",
+          "#feb3a8",
+          "#fee9e5"
+        ]
+      },
+      "schedule": {
+        "role": "primary",
+        "displayName": "Schedule Blue",
+        "canonical": "#1a73e8",
+        "oklch": "oklch(57.4% 0.195 257.9)",
+        "tonalRamp": [
+          "#040b17",
+          "#05234e",
+          "#053e87",
+          "#0a5cc1",
+          "#277ef4",
+          "#6ba6fb",
+          "#a9cbfe",
+          "#e5efff"
+        ]
+      },
+      "delegate": {
+        "role": "primary",
+        "displayName": "Delegate Yellow",
+        "canonical": "#f9ab00",
+        "oklch": "oklch(79.6% 0.167 76.0)",
+        "tonalRamp": [
+          "#110a02",
+          "#342101",
+          "#593b06",
+          "#81580b",
+          "#ac7611",
+          "#d99615",
+          "#f6be69",
+          "#feecd2"
+        ]
+      },
+      "eliminate": {
+        "role": "primary",
+        "displayName": "Eliminate Grey",
+        "canonical": "#5f6368",
+        "oklch": "oklch(49.8% 0.009 253.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#3f4246",
+          "#5e6266",
+          "#7f8388",
+          "#a1a5aa",
+          "#c6c9ce",
+          "#edeff1"
+        ]
+      },
+      "inbox": {
+        "role": "neutral",
+        "displayName": "Inbox Grey",
+        "canonical": "#e8eaed",
+        "oklch": "oklch(93.6% 0.005 258.3)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a3a5a8",
+          "#c8c9cb",
+          "#eeeef0"
+        ]
+      },
+      "on-do": {
+        "role": "primary",
+        "displayName": "On Do Now",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-schedule": {
+        "role": "primary",
+        "displayName": "On Schedule",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-delegate": {
+        "role": "primary",
+        "displayName": "On Delegate",
+        "canonical": "#1f1f1f",
+        "oklch": "oklch(23.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-eliminate": {
+        "role": "primary",
+        "displayName": "On Eliminate",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "on-inbox": {
+        "role": "neutral",
+        "displayName": "On Inbox",
+        "canonical": "#1f1f1f",
+        "oklch": "oklch(23.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "do-tint": {
+        "role": "primary",
+        "displayName": "Do Now Tint",
+        "canonical": "#fce8e6",
+        "oklch": "oklch(94.6% 0.022 24.4)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#2a2323",
+          "#4b3f3e",
+          "#6d5d5b",
+          "#8f7e7c",
+          "#b2a09f",
+          "#d3c5c4",
+          "#f4eceb"
+        ]
+      },
+      "schedule-tint": {
+        "role": "primary",
+        "displayName": "Schedule Tint",
+        "canonical": "#e8f0fe",
+        "oklch": "oklch(95.3% 0.021 261.8)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#23252a",
+          "#3d424b",
+          "#5b626d",
+          "#7c838f",
+          "#9ea5b1",
+          "#c4c9d3",
+          "#ebeff4"
+        ]
+      },
+      "delegate-tint": {
+        "role": "primary",
+        "displayName": "Delegate Tint",
+        "canonical": "#fef7e0",
+        "oklch": "oklch(97.6% 0.031 92.9)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#27251e",
+          "#464234",
+          "#67614f",
+          "#89826e",
+          "#aba591",
+          "#cec9b9",
+          "#f1eee5"
+        ]
+      },
+      "eliminate-tint": {
+        "role": "primary",
+        "displayName": "Eliminate Tint",
+        "canonical": "#f1f3f4",
+        "oklch": "oklch(96.3% 0.003 228.8)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242525",
+          "#414243",
+          "#606162",
+          "#818383",
+          "#a3a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "band-wash": {
+        "role": "primary",
+        "displayName": "Band Shade",
+        "canonical": "rgba(0, 0, 0, 0.14)"
+      },
+      "primary": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue",
+        "canonical": "#0b57d0",
+        "oklch": "oklch(49.5% 0.199 260.6)",
+        "tonalRamp": [
+          "#050b18",
+          "#08224f",
+          "#063a90",
+          "#1458c9",
+          "#347bf7",
+          "#70a4fe",
+          "#accafd",
+          "#e6effe"
+        ]
+      },
+      "on-primary": {
+        "role": "secondary",
+        "displayName": "On Action Blue",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "link": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue (link)",
+        "canonical": "#0b57d0",
+        "oklch": "oklch(49.5% 0.199 260.6)",
+        "tonalRamp": [
+          "#050b18",
+          "#08224f",
+          "#063a90",
+          "#1458c9",
+          "#347bf7",
+          "#70a4fe",
+          "#accafd",
+          "#e6effe"
+        ]
+      },
+      "ring": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue (ring)",
+        "canonical": "#0b57d0",
+        "oklch": "oklch(49.5% 0.199 260.6)",
+        "tonalRamp": [
+          "#050b18",
+          "#08224f",
+          "#063a90",
+          "#1458c9",
+          "#347bf7",
+          "#70a4fe",
+          "#accafd",
+          "#e6effe"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Alert Red",
+        "canonical": "#b3261e",
+        "oklch": "oklch(50.1% 0.178 28.7)",
+        "tonalRamp": [
+          "#150705",
+          "#44110d",
+          "#7a1611",
+          "#ac2a21",
+          "#d84c3f",
+          "#fb7767",
+          "#ffb3a8",
+          "#fee9e5"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Chrome Page Grey",
+        "canonical": "#f8f9fa",
+        "oklch": "oklch(98.2% 0.002 247.8)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#414243",
+          "#606162",
+          "#818283",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card Surface",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1f1f1f",
+        "oklch": "oklch(23.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "#5e5e5e",
+        "oklch": "oklch(48.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "muted-on-tint": {
+        "role": "neutral",
+        "displayName": "Muted on Tint",
+        "canonical": "#5e5e5e",
+        "oklch": "oklch(48.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e3e3e3",
+        "oklch": "oklch(91.6% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Grey",
+        "canonical": "#f1f3f4",
+        "oklch": "oklch(96.3% 0.003 228.8)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242525",
+          "#414243",
+          "#606162",
+          "#818383",
+          "#a3a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "press": {
+        "role": "neutral",
+        "displayName": "Press Grey",
+        "canonical": "#e3e3e3",
+        "oklch": "oklch(91.6% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection",
+        "canonical": "#d3e3fd",
+        "oklch": "oklch(91.2% 0.040 260.1)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#20252e",
+          "#394252",
+          "#556277",
+          "#75839b",
+          "#98a6bd",
+          "#bfcadc",
+          "#e8eff9"
+        ]
+      },
+      "scroll": {
+        "role": "neutral",
+        "displayName": "Scrollbar",
+        "canonical": "#c4c7c5",
+        "oklch": "oklch(82.7% 0.004 157.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242525",
+          "#414241",
+          "#5f6260",
+          "#808381",
+          "#a3a6a4",
+          "#c7cac8",
+          "#edefee"
+        ]
+      },
+      "do-dark": {
+        "role": "primary",
+        "displayName": "Do Now Red (dark)",
+        "canonical": "#f28b82",
+        "oklch": "oklch(74.5% 0.127 25.8)",
+        "tonalRamp": [
+          "#120807",
+          "#3c1916",
+          "#6c2926",
+          "#9a413c",
+          "#c36159",
+          "#e5877e",
+          "#fdb3ac",
+          "#ffe9e6"
+        ]
+      },
+      "schedule-dark": {
+        "role": "primary",
+        "displayName": "Schedule Blue (dark)",
+        "canonical": "#8ab4f8",
+        "oklch": "oklch(76.6% 0.108 259.8)",
+        "tonalRamp": [
+          "#070b12",
+          "#17253c",
+          "#27416d",
+          "#3d619b",
+          "#5b82c3",
+          "#80a6e4",
+          "#abcbfd",
+          "#e6efff"
+        ]
+      },
+      "delegate-dark": {
+        "role": "primary",
+        "displayName": "Delegate Yellow (dark)",
+        "canonical": "#fdd663",
+        "oklch": "oklch(88.8% 0.139 90.6)",
+        "tonalRamp": [
+          "#0e0b03",
+          "#2f2401",
+          "#514006",
+          "#765e0b",
+          "#9e7e12",
+          "#c4a134",
+          "#e2c77a",
+          "#fceec5"
+        ]
+      },
+      "eliminate-dark": {
+        "role": "primary",
+        "displayName": "Eliminate Grey (dark)",
+        "canonical": "#bdc1c6",
+        "oklch": "oklch(80.9% 0.008 253.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5e6266",
+          "#7f8387",
+          "#a2a5aa",
+          "#c6c9cd",
+          "#edeff1"
+        ]
+      },
+      "inbox-dark": {
+        "role": "neutral",
+        "displayName": "Inbox Grey (dark)",
+        "canonical": "#3c4043",
+        "oklch": "oklch(36.9% 0.007 240.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#3f4245",
+          "#5e6265",
+          "#7e8386",
+          "#a1a6a9",
+          "#c6cacc",
+          "#edeff0"
+        ]
+      },
+      "on-do-dark": {
+        "role": "primary",
+        "displayName": "On Do Now (dark)",
+        "canonical": "#202124",
+        "oklch": "oklch(24.8% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "on-schedule-dark": {
+        "role": "primary",
+        "displayName": "On Schedule (dark)",
+        "canonical": "#202124",
+        "oklch": "oklch(24.8% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "on-delegate-dark": {
+        "role": "primary",
+        "displayName": "On Delegate (dark)",
+        "canonical": "#202124",
+        "oklch": "oklch(24.8% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "on-eliminate-dark": {
+        "role": "primary",
+        "displayName": "On Eliminate (dark)",
+        "canonical": "#202124",
+        "oklch": "oklch(24.8% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "on-inbox-dark": {
+        "role": "neutral",
+        "displayName": "On Inbox (dark)",
+        "canonical": "#e8eaed",
+        "oklch": "oklch(93.6% 0.005 258.3)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a3a5a8",
+          "#c8c9cb",
+          "#eeeef0"
+        ]
+      },
+      "do-tint-dark": {
+        "role": "primary",
+        "displayName": "Do Now Tint (dark)",
+        "canonical": "#493a3b",
+        "oklch": "oklch(36.5% 0.021 13.7)",
+        "tonalRamp": [
+          "#0c0b0b",
+          "#292324",
+          "#4a3f3f",
+          "#6c5d5e",
+          "#8f7d7e",
+          "#b1a0a1",
+          "#d3c5c6",
+          "#f4eced"
+        ]
+      },
+      "schedule-tint-dark": {
+        "role": "primary",
+        "displayName": "Schedule Tint (dark)",
+        "canonical": "#39404e",
+        "oklch": "oklch(37.1% 0.026 264.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#22252b",
+          "#3d424d",
+          "#5a6170",
+          "#7b8392",
+          "#9da5b5",
+          "#c3c9d6",
+          "#ebeff6"
+        ]
+      },
+      "delegate-tint-dark": {
+        "role": "primary",
+        "displayName": "Delegate Tint (dark)",
+        "canonical": "#474235",
+        "oklch": "oklch(38.0% 0.022 89.5)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#272520",
+          "#454238",
+          "#666154",
+          "#888274",
+          "#aaa597",
+          "#cdc9be",
+          "#f1eee8"
+        ]
+      },
+      "eliminate-tint-dark": {
+        "role": "primary",
+        "displayName": "Eliminate Tint (dark)",
+        "canonical": "#3b3c3f",
+        "oklch": "oklch(35.6% 0.005 271.3)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "band-wash-dark": {
+        "role": "primary",
+        "displayName": "Band Shade (dark)",
+        "canonical": "rgba(0, 0, 0, 0.12)"
+      },
+      "primary-dark": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue (dark)",
+        "canonical": "#a8c7fa",
+        "oklch": "oklch(82.5% 0.080 260.3)",
+        "tonalRamp": [
+          "#080b10",
+          "#1b2536",
+          "#2f4262",
+          "#48628c",
+          "#6683b2",
+          "#8aa6d4",
+          "#b4caf0",
+          "#e6efff"
+        ]
+      },
+      "on-primary-dark": {
+        "role": "secondary",
+        "displayName": "On Action Blue (dark)",
+        "canonical": "#062e6f",
+        "oklch": "oklch(32.1% 0.121 260.2)",
+        "tonalRamp": [
+          "#070b13",
+          "#15253f",
+          "#244172",
+          "#3960a1",
+          "#5682ca",
+          "#7ca6eb",
+          "#accbfd",
+          "#e6efff"
+        ]
+      },
+      "link-dark": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue (link) (dark)",
+        "canonical": "#a8c7fa",
+        "oklch": "oklch(82.5% 0.080 260.3)",
+        "tonalRamp": [
+          "#080b10",
+          "#1b2536",
+          "#2f4262",
+          "#48628c",
+          "#6683b2",
+          "#8aa6d4",
+          "#b4caf0",
+          "#e6efff"
+        ]
+      },
+      "ring-dark": {
+        "role": "secondary",
+        "displayName": "Chrome Action Blue (ring) (dark)",
+        "canonical": "#8ab4f8",
+        "oklch": "oklch(76.6% 0.108 259.8)",
+        "tonalRamp": [
+          "#070b12",
+          "#17253c",
+          "#27416d",
+          "#3d619b",
+          "#5b82c3",
+          "#80a6e4",
+          "#abcbfd",
+          "#e6efff"
+        ]
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Alert Red (dark)",
+        "canonical": "#f28b82",
+        "oklch": "oklch(74.5% 0.127 25.8)",
+        "tonalRamp": [
+          "#120807",
+          "#3c1916",
+          "#6c2926",
+          "#9a413c",
+          "#c36159",
+          "#e5877e",
+          "#fdb3ac",
+          "#ffe9e6"
+        ]
+      },
+      "page-dark": {
+        "role": "neutral",
+        "displayName": "Chrome Page Grey (dark)",
+        "canonical": "#202124",
+        "oklch": "oklch(24.8% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Card Surface (dark)",
+        "canonical": "#292a2d",
+        "oklch": "oklch(28.5% 0.006 271.2)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252526",
+          "#414244",
+          "#606164",
+          "#818286",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#e8eaed",
+        "oklch": "oklch(93.6% 0.005 258.3)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242526",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a3a5a8",
+          "#c8c9cb",
+          "#eeeef0"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Grey (dark)",
+        "canonical": "#9aa0a6",
+        "oklch": "oklch(70.3% 0.011 248.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232527",
+          "#3f4246",
+          "#5d6267",
+          "#7d8389",
+          "#a0a6ab",
+          "#c5cace",
+          "#eceff1"
+        ]
+      },
+      "muted-on-tint-dark": {
+        "role": "neutral",
+        "displayName": "Muted on Tint (dark)",
+        "canonical": "#b4b8bd",
+        "oklch": "oklch(78.1% 0.008 253.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5e6266",
+          "#7f8387",
+          "#a2a5aa",
+          "#c6c9cd",
+          "#edeff1"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#3c4043",
+        "oklch": "oklch(36.9% 0.007 240.0)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242526",
+          "#3f4245",
+          "#5e6265",
+          "#7e8386",
+          "#a1a6a9",
+          "#c6cacc",
+          "#edeff0"
+        ]
+      },
+      "hover-dark": {
+        "role": "neutral",
+        "displayName": "Hover Grey (dark)",
+        "canonical": "#35363a",
+        "oklch": "oklch(33.3% 0.007 274.8)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#414245",
+          "#606165",
+          "#818287",
+          "#a4a5a9",
+          "#c8c9cc",
+          "#eeeef0"
+        ]
+      },
+      "press-dark": {
+        "role": "neutral",
+        "displayName": "Press Grey (dark)",
+        "canonical": "#44474b",
+        "oklch": "oklch(39.7% 0.008 255.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#404245",
+          "#5e6165",
+          "#7f8387",
+          "#a2a5aa",
+          "#c7c9cd",
+          "#edeef0"
+        ]
+      },
+      "selection-dark": {
+        "role": "neutral",
+        "displayName": "Selection (dark)",
+        "canonical": "rgba(138, 180, 248, 0.35)"
+      },
+      "scroll-dark": {
+        "role": "neutral",
+        "displayName": "Scrollbar (dark)",
+        "canonical": "#5f6368",
+        "oklch": "oklch(49.8% 0.009 253.9)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#3f4246",
+          "#5e6266",
+          "#7f8388",
+          "#a1a5aa",
+          "#c6c9ce",
+          "#edeff1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The settings page title, and nowhere else."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Band labels and settings card headings; one line, ellipsized."
+      },
+      "focus-title": {
+        "displayName": "Focus title",
+        "purpose": "The focus tab's title, and the message that takes its place when there is no focus tab."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Tab titles, buttons, fields; the base of every page, with tabular numerals."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Band subtitles such as \"Urgent & Important\"; the popup's current-tab line at 600."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Hostnames after tab titles, and the key-bar legend."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Focus mark, chip digits; the 12px size also serves window badges, popup subtitles and table headings at lighter weights."
+      },
+      "key-numeral": {
+        "displayName": "Key numeral",
+        "purpose": "The digit on a dashboard key tab (12px in the popup)."
+      },
+      "count": {
+        "displayName": "Count",
+        "purpose": "The count pill on a band (12px in the popup)."
+      },
+      "keycap": {
+        "displayName": "Keycap",
+        "purpose": "Every keycap legend."
+      }
+    },
+    "shadows": [
+      {
+        "name": "resting",
+        "value": "0 1px 2px rgba(60, 64, 67, 0.08)",
+        "purpose": "Quadrant cards, settings cards, a hovered popup quadrant, the hovered Save button."
+      },
+      {
+        "name": "resting-dark",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.3)",
+        "purpose": "The resting shadow in the dark scheme."
+      },
+      {
+        "name": "lift",
+        "value": "0 4px 16px rgba(60, 64, 67, 0.16)",
+        "purpose": "The key list popover only."
+      },
+      {
+        "name": "lift-dark",
+        "value": "0 4px 16px rgba(0, 0, 0, 0.45)",
+        "purpose": "The lift in the dark scheme."
+      },
+      {
+        "name": "cursor-ring",
+        "value": "inset 0 0 0 2px var(--ring)",
+        "purpose": "The keyboard cursor, round the whole row while the page has the keys."
+      },
+      {
+        "name": "current-ring",
+        "value": "inset 0 0 0 1px var(--c)",
+        "purpose": "The popup's current quadrant; with its 1px border, a 2px edge in the group colour."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.2, 0, 0, 1)",
+        "purpose": "Every transition and animation."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Background, border and opacity changes: hover tones, row actions appearing."
+      },
+      {
+        "name": "duration-rise",
+        "value": "180ms",
+        "purpose": "The key list rising 6px into place, and the view transition on expand or Inbox toggle."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "Under prefers-reduced-motion every animation and transition is off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "dashboard-one-column",
+        "value": "max-width: 760px"
+      },
+      {
+        "name": "settings-one-column",
+        "value": "max-width: 560px"
+      },
+      {
+        "name": "row-list-narrow (container, Chrome 105+)",
+        "value": "container max-width: 440px"
+      },
+      {
+        "name": "touch",
+        "value": "hover: none"
+      },
+      {
+        "name": "popup-width",
+        "value": "320px"
+      },
+      {
+        "name": "settings-max-width",
+        "value": "680px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Quadrant Divider",
+      "kind": "custom",
+      "refersTo": "band-do",
+      "description": "The signature: a quadrant opening behind a full band in its group colour, its key on a tab rising from the square top-left corner.",
+      "html": "<section class=\"ds-quadrant ds-q-do\"><header class=\"ds-band\"><span class=\"ds-key-tab\">1</span><h2 class=\"ds-band-label\">Do Now</h2><span class=\"ds-band-sub\">Urgent &amp; Important</span><span class=\"ds-band-count\">3</span><button class=\"ds-band-button\" type=\"button\" aria-label=\"Expand Do Now\"><svg class=\"ds-icon ds-icon-16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4h6v6\"/><path d=\"M10 20H4v-6\"/><path d=\"M20 4l-6 6\"/><path d=\"M4 20l6-6\"/></svg><kbd class=\"ds-band-kbd\">⇧1</kbd></button></header><p class=\"ds-quadrant-empty\">Nothing here. Press <kbd class=\"ds-kbd\">1</kbd> on a tab to file it here.</p></section>",
+      "css": ".ds-q-do { --c: var(--do, #d93025); --on-c: var(--on-do, #ffffff); --tint: var(--do-tint, #fce8e6); } .ds-q-schedule { --c: var(--schedule, #1a73e8); --on-c: var(--on-schedule, #ffffff); --tint: var(--schedule-tint, #e8f0fe); } .ds-q-delegate { --c: var(--delegate, #f9ab00); --on-c: var(--on-delegate, #1f1f1f); --tint: var(--delegate-tint, #fef7e0); } .ds-q-eliminate { --c: var(--eliminate, #5f6368); --on-c: var(--on-eliminate, #ffffff); --tint: var(--eliminate-tint, #f1f3f4); } .ds-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ds-icon-16 { width: 16px; height: 16px; } .ds-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--line, #e3e3e3); border-bottom-width: 2px; border-radius: 4px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font: 600 11px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-quadrant { display: flex; flex-direction: column; width: 440px; margin-top: 22px; border: 1px solid var(--line, #e3e3e3); border-radius: 0 12px 12px 12px; background: var(--surface, #ffffff); box-shadow: var(--shadow, 0 1px 2px rgba(60, 64, 67, 0.08)); color: var(--ink, #1f1f1f); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; line-height: 1.4; } .ds-band { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; margin: -1px -1px 0; padding: 0 10px 0 16px; border-radius: 0 12px 0 0; background: var(--c); color: var(--on-c); } .ds-key-tab { position: absolute; bottom: calc(100% - 1px); left: 0; display: grid; place-items: center; min-width: 52px; height: 23px; padding: 0 16px; border-radius: 10px 10px 0 0; background: var(--c); font-size: 14px; font-weight: 700; line-height: 1; } .ds-band-label { min-width: 0; margin: 0; overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .ds-band-sub { flex: 0 1000 auto; min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; } .ds-band-count { display: inline-grid; place-items: center; flex: none; min-width: 28px; height: 22px; margin-left: auto; padding: 0 8px; border-radius: 11px; background: var(--on-c); color: var(--c); font-size: 13px; font-weight: 700; } .ds-band-button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-band-button:hover { background: var(--band-wash, rgba(0, 0, 0, 0.14)); } .ds-band-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } .ds-band-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; font: 600 11px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-quadrant-empty { margin: 0; padding: 14px 18px; color: var(--muted, #5e5e5e); } .ds-quadrant-empty .ds-kbd { margin: 0 2px; }"
+    },
+    {
+      "name": "Tab Rows",
+      "kind": "custom",
+      "refersTo": "tab-row",
+      "description": "Plain rows like the tab strip's hover rows; the focus tab is marked in place with its tint, and a row's actions fade in over its end under the pointer or cursor.",
+      "html": "<ul class=\"ds-list ds-q-do\"><li class=\"ds-row ds-row-focus\"><span class=\"ds-focus-mark\">Focus</span><button class=\"ds-row-title\" type=\"button\">Q3 board deck – Slides</button><span class=\"ds-row-host\">docs.google.com</span></li><li class=\"ds-row\"><button class=\"ds-row-title\" type=\"button\">Invoice 2291 is overdue</button><span class=\"ds-row-host\">dashboard.stripe.com</span><span class=\"ds-row-actions\"><kbd class=\"ds-kbd ds-enter\">↵</kbd><span class=\"ds-chips\"><button class=\"ds-chip ds-q-do\" type=\"button\" aria-pressed=\"true\">1</button><button class=\"ds-chip ds-q-schedule\" type=\"button\" aria-pressed=\"false\">2</button><button class=\"ds-chip ds-q-delegate\" type=\"button\" aria-pressed=\"false\">3</button><button class=\"ds-chip ds-q-eliminate\" type=\"button\" aria-pressed=\"false\">4</button></span><button class=\"ds-row-close\" type=\"button\" aria-label=\"Close tab\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12\"/><path d=\"M18 6L6 18\"/></svg></button></span></li></ul>",
+      "css": ".ds-q-do { --c: var(--do, #d93025); --on-c: var(--on-do, #ffffff); --tint: var(--do-tint, #fce8e6); } .ds-q-schedule { --c: var(--schedule, #1a73e8); --on-c: var(--on-schedule, #ffffff); --tint: var(--schedule-tint, #e8f0fe); } .ds-q-delegate { --c: var(--delegate, #f9ab00); --on-c: var(--on-delegate, #1f1f1f); --tint: var(--delegate-tint, #fef7e0); } .ds-q-eliminate { --c: var(--eliminate, #5f6368); --on-c: var(--on-eliminate, #ffffff); --tint: var(--eliminate-tint, #f1f3f4); } .ds-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ds-icon-16 { width: 16px; height: 16px; } .ds-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--line, #e3e3e3); border-bottom-width: 2px; border-radius: 4px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font: 600 11px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-chips { display: flex; gap: 4px; } .ds-chip { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line, #e3e3e3); border-radius: 6px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; } .ds-chip:hover { border-color: var(--c); color: var(--ink, #1f1f1f); } .ds-chip:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; } .ds-chip[aria-pressed=\"true\"] { border-color: var(--c); background: var(--c); color: var(--on-c); } .ds-list { width: 520px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line, #e3e3e3); border-radius: 12px; background: var(--surface, #ffffff); color: var(--ink, #1f1f1f); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; line-height: 1.4; } .ds-row { --row: var(--surface, #ffffff); position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--row); cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-row:hover { --row: var(--hover, #f1f3f4); } .ds-row:focus-within { box-shadow: inset 0 0 0 2px var(--ring, #0b57d0); } .ds-row-focus { --row: var(--tint); min-height: 52px; } .ds-focus-mark { flex: none; padding: 2px 8px; border-radius: 10px; background: var(--c); color: var(--on-c); font-size: 12px; font-weight: 600; } .ds-row-title { flex: 0 1 auto; min-width: 0; padding: 4px 0; overflow: hidden; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; } .ds-row-title:hover { text-decoration: underline; } .ds-row-title:focus-visible { outline: none; } .ds-row-focus .ds-row-title { font-size: 15px; font-weight: 600; } .ds-row-host { flex: 0 1000 auto; min-width: 0; margin-right: auto; overflow: hidden; color: var(--muted, #5e5e5e); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; } .ds-row-focus .ds-row-host { color: var(--muted-on-tint, #5e5e5e); } .ds-row-actions { position: absolute; top: 50%; right: 6px; display: flex; align-items: center; gap: 6px; padding-left: 24px; background: linear-gradient(to right, transparent, var(--row) 20px); opacity: 0; transform: translateY(-50%); transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-row:hover .ds-row-actions, .ds-row:focus-within .ds-row-actions { opacity: 1; } .ds-enter { display: none; margin-right: 4px; } .ds-row:focus-within .ds-enter { display: inline-grid; } .ds-row-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted, #5e5e5e); cursor: pointer; } .ds-row-close:hover { background: var(--press, #e3e3e3); color: var(--ink, #1f1f1f); } .ds-row-close:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quadrant Chips",
+      "kind": "chip",
+      "refersTo": "quadrant-chip",
+      "description": "Numbered chips matching the 1–4 keys; the tab's current quadrant is pressed and filled with its group colour.",
+      "html": "<span class=\"ds-chips\"><button class=\"ds-chip ds-q-do\" type=\"button\" aria-pressed=\"false\" title=\"Move to Do Now\">1</button><button class=\"ds-chip ds-q-schedule\" type=\"button\" aria-pressed=\"true\" title=\"Remove from Schedule\">2</button><button class=\"ds-chip ds-q-delegate\" type=\"button\" aria-pressed=\"false\" title=\"Move to Delegate\">3</button><button class=\"ds-chip ds-q-eliminate\" type=\"button\" aria-pressed=\"false\" title=\"Move to Eliminate\">4</button></span>",
+      "css": ".ds-q-do { --c: var(--do, #d93025); --on-c: var(--on-do, #ffffff); --tint: var(--do-tint, #fce8e6); } .ds-q-schedule { --c: var(--schedule, #1a73e8); --on-c: var(--on-schedule, #ffffff); --tint: var(--schedule-tint, #e8f0fe); } .ds-q-delegate { --c: var(--delegate, #f9ab00); --on-c: var(--on-delegate, #1f1f1f); --tint: var(--delegate-tint, #fef7e0); } .ds-q-eliminate { --c: var(--eliminate, #5f6368); --on-c: var(--on-eliminate, #ffffff); --tint: var(--eliminate-tint, #f1f3f4); } .ds-chips { display: flex; gap: 4px; } .ds-chip { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line, #e3e3e3); border-radius: 6px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; } .ds-chip:hover { border-color: var(--c); color: var(--ink, #1f1f1f); } .ds-chip:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; } .ds-chip[aria-pressed=\"true\"] { border-color: var(--c); background: var(--c); color: var(--on-c); }"
+    },
+    {
+      "name": "Keycap Legend",
+      "kind": "custom",
+      "refersTo": "keycap",
+      "description": "A keycap beside every action: hairline cap with a 2px bottom edge, muted 11px/600 legend.",
+      "html": "<span class=\"ds-legend\"><span><kbd class=\"ds-kbd\">J</kbd> <kbd class=\"ds-kbd\">K</kbd> move</span><span><kbd class=\"ds-kbd\">1</kbd>–<kbd class=\"ds-kbd\">4</kbd> file</span><span><kbd class=\"ds-kbd\">↵</kbd> open</span><span><kbd class=\"ds-kbd\">X</kbd> close</span></span>",
+      "css": ".ds-kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid var(--line, #e3e3e3); border-bottom-width: 2px; border-radius: 4px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font: 600 11px/1 system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; } .ds-legend { display: flex; gap: 18px; color: var(--muted, #5e5e5e); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 12.5px; } .ds-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }"
+    },
+    {
+      "name": "Inbox Toggle",
+      "kind": "button",
+      "refersTo": "inbox-toggle",
+      "description": "The key bar's bottom-right chip: shows the untriaged count, ends in its I keycap, fills with the press tone while the Inbox is open.",
+      "html": "<button class=\"ds-inbox-toggle\" type=\"button\" aria-expanded=\"false\">Inbox · 5 to sort</button>",
+      "css": ".ds-inbox-toggle { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border: 1px solid var(--line, #e3e3e3); border-radius: 8px; background: var(--surface, #ffffff); color: var(--ink, #1f1f1f); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-inbox-toggle::after { content: \"I\"; display: inline-grid; place-items: center; min-width: 20px; height: 20px; border: 1px solid var(--line, #e3e3e3); border-bottom-width: 2px; border-radius: 4px; background: var(--surface, #ffffff); color: var(--muted, #5e5e5e); font-size: 11px; font-weight: 600; } .ds-inbox-toggle:hover { background: var(--hover, #f1f3f4); } .ds-inbox-toggle:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; } .ds-inbox-toggle[aria-expanded=\"true\"] { border-color: var(--press, #e3e3e3); background: var(--press, #e3e3e3); }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled button (Save in settings): Chrome Action Blue pill.",
+      "html": "<button class=\"ds-btn-primary\" type=\"submit\">Save</button>",
+      "css": ".ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid var(--primary, #0b57d0); border-radius: 18px; background: var(--primary, #0b57d0); color: var(--on-primary, #ffffff); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-primary:hover { box-shadow: var(--shadow, 0 1px 2px rgba(60, 64, 67, 0.08)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Surface pill with link-blue text: Reset to defaults, Change shortcuts.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Reset to defaults</button>",
+      "css": ".ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid var(--line, #e3e3e3); border-radius: 18px; background: var(--surface, #ffffff); color: var(--link, #0b57d0); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-btn-secondary:hover { background: var(--hover, #f1f3f4); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; }"
+    },
+    {
+      "name": "Label Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "A quadrant label field: its label opens with a numbered badge in the group colour; the placeholder shows the default label.",
+      "html": "<div class=\"ds-field ds-q-schedule\"><label class=\"ds-field-label\" for=\"ds-label-schedule\"><span class=\"ds-badge\">2</span>Important, Not Urgent</label><input class=\"ds-input\" id=\"ds-label-schedule\" placeholder=\"Schedule\" /></div>",
+      "css": ".ds-q-do { --c: var(--do, #d93025); --on-c: var(--on-do, #ffffff); --tint: var(--do-tint, #fce8e6); } .ds-q-schedule { --c: var(--schedule, #1a73e8); --on-c: var(--on-schedule, #ffffff); --tint: var(--schedule-tint, #e8f0fe); } .ds-q-delegate { --c: var(--delegate, #f9ab00); --on-c: var(--on-delegate, #1f1f1f); --tint: var(--delegate-tint, #fef7e0); } .ds-q-eliminate { --c: var(--eliminate, #5f6368); --on-c: var(--on-eliminate, #ffffff); --tint: var(--eliminate-tint, #f1f3f4); } .ds-field { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 16px; width: 560px; color: var(--ink, #1f1f1f); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; } .ds-field-label { display: flex; align-items: center; gap: 10px; } .ds-badge { display: grid; flex: none; place-items: center; width: 28px; height: 22px; border-radius: 6px; background: var(--c); color: var(--on-c); font-size: 12px; font-weight: 700; } .ds-input { height: 36px; padding: 0 12px; border: 1px solid var(--line, #e3e3e3); border-radius: 8px; background: var(--surface, #ffffff); color: var(--ink, #1f1f1f); font: inherit; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-input::placeholder { color: var(--muted, #5e5e5e); } .ds-input:hover { border-color: var(--muted, #5e5e5e); } .ds-input:focus-visible { border-color: var(--ring, #0b57d0); outline: 1px solid var(--ring, #0b57d0); outline-offset: 0; }"
+    },
+    {
+      "name": "Popup Quadrant",
+      "kind": "card",
+      "refersTo": "popup-quadrant",
+      "description": "The popup's compact divider, itself the button; the current quadrant takes its tint, a 2px group-colour edge and a check.",
+      "html": "<div class=\"ds-popup-grid\"><button class=\"ds-pq ds-q-do ds-pq-current\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-pq-tab\">1</span><span class=\"ds-pq-label\">Do Now</span><span class=\"ds-pq-count\">3</span><span class=\"ds-pq-sub\">Urgent &amp; Important</span><span class=\"ds-pq-shortcut\">Alt+Shift+1</span></button><button class=\"ds-pq ds-q-schedule\" type=\"button\" aria-pressed=\"false\"><span class=\"ds-pq-tab\">2</span><span class=\"ds-pq-label\">Schedule</span><span class=\"ds-pq-count\">5</span><span class=\"ds-pq-sub\">Important, Not Urgent</span><span class=\"ds-pq-shortcut\">Alt+Shift+2</span></button></div>",
+      "css": ".ds-q-do { --c: var(--do, #d93025); --on-c: var(--on-do, #ffffff); --tint: var(--do-tint, #fce8e6); } .ds-q-schedule { --c: var(--schedule, #1a73e8); --on-c: var(--on-schedule, #ffffff); --tint: var(--schedule-tint, #e8f0fe); } .ds-q-delegate { --c: var(--delegate, #f9ab00); --on-c: var(--on-delegate, #1f1f1f); --tint: var(--delegate-tint, #fef7e0); } .ds-q-eliminate { --c: var(--eliminate, #5f6368); --on-c: var(--on-eliminate, #ffffff); --tint: var(--eliminate-tint, #f1f3f4); } .ds-popup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 10px; width: 296px; padding-top: 26px; } .ds-pq { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 0 0 10px; border: 1px solid var(--line, #e3e3e3); border-radius: 0 10px 10px 10px; background: var(--surface, #ffffff); color: var(--ink, #1f1f1f); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 14px; line-height: 1.4; text-align: left; cursor: pointer; transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1); } .ds-pq:hover { border-color: var(--c); box-shadow: var(--shadow, 0 1px 2px rgba(60, 64, 67, 0.08)); } .ds-pq:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; } .ds-pq-current { border-color: var(--c); background: var(--tint); box-shadow: inset 0 0 0 1px var(--c); } .ds-pq-current::after { content: \"\"; position: absolute; right: 10px; bottom: 10px; width: 18px; height: 18px; background: var(--ink, #1f1f1f); -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\") center / contain no-repeat; mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E\") center / contain no-repeat; } .ds-pq-tab { position: absolute; bottom: calc(100% - 1px); left: -1px; min-width: 36px; height: 19px; padding: 0 10px; border-radius: 8px 8px 0 0; background: var(--c); color: var(--on-c); font-size: 12px; font-weight: 700; line-height: 19px; text-align: center; } .ds-pq-label { align-self: stretch; min-height: 34px; margin: -1px -1px 0; padding: 0 44px 0 10px; overflow: hidden; border-radius: 0 9px 0 0; background: var(--c); color: var(--on-c); font-size: 13.5px; font-weight: 600; line-height: 34px; text-overflow: ellipsis; white-space: nowrap; } .ds-pq-count { position: absolute; top: 5px; right: 8px; display: grid; place-items: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--on-c); color: var(--c); font-size: 12px; font-weight: 700; } .ds-pq-sub { padding: 8px 10px 0; color: var(--muted, #5e5e5e); font-size: 12px; } .ds-pq-shortcut { display: inline-grid; place-items: center; height: 20px; margin: 6px 10px 0; padding: 0 6px; border: 1px solid var(--line, #e3e3e3); border-bottom-width: 2px; border-radius: 4px; color: var(--muted, #5e5e5e); font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; } .ds-pq-current .ds-pq-sub, .ds-pq-current .ds-pq-shortcut { color: var(--muted-on-tint, #5e5e5e); }"
+    },
+    {
+      "name": "Popup Footer Links",
+      "kind": "nav",
+      "refersTo": "link-button",
+      "description": "The popup's navigation: link-blue text buttons that fill with the hover tone.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-link\" type=\"button\">Dashboard</button><button class=\"ds-link\" type=\"button\">Settings</button></nav>",
+      "css": ".ds-nav { display: flex; gap: 2px; } .ds-link { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--link, #0b57d0); font-family: system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-link:hover { background: var(--hover, #f1f3f4); } .ds-link:focus-visible { outline: 2px solid var(--ring, #0b57d0); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Divider Tabs",
+    "overview": "The extension looks like part of Chrome. It uses Chrome's surface greys, the same group colours the user sees in the tab strip, and the system face at Chrome's ordinary weights. One device makes it its own: each quadrant opens behind a divider, a full-width band in its tab-group colour, with the quadrant's shortcut key on a tab that rises above the band's top-left corner, like the dividers in a card file. The band is the loudest thing on any page. It gets that from colour and shape, not from heavier type.\n\nDensity matches a tab strip: plain list rows, a hover tone, and nothing else at rest. A row's actions appear only under the pointer or the keyboard cursor. Every action has a keycap beside it, so using the mouse teaches the keys. The dashboard has no page header, because the 2×2 of dividers is the page. Light and dark follow the system setting, and neither is an afterthought.\n\nRejected: four same-size grey cards with coloured dots, the category default the bands replace; any colour that disagrees with the tab strip; and boldness bought with heavier text.",
+    "keyCharacteristics": [
+      "Chrome's own surfaces, light and dark, switched by the system setting.",
+      "Group-colour bands with a protruding key tab: the system's one signature.",
+      "Plain rows like the tab strip's hover rows; the focus tab is marked in place with a tint.",
+      "Ordinary text weights, with 700 kept for numerals.",
+      "A keycap beside every action.",
+      "Flat surfaces with a hairline and a faint shadow; a single lifted popover."
+    ],
+    "rules": [
+      {
+        "name": "The Tab Strip Rule",
+        "body": "A quadrant's colour is the Chrome tab-group colour the user sees in the tab strip: Do Now red, Schedule blue, Delegate yellow, Eliminate grey, in both schemes. It is never re-hued, lightened or replaced with a brand colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Whole Band Rule",
+        "body": "Group colour arrives as a filled shape: a band, a key tab, a focus mark, a pressed chip, a numbered badge, or the numerals of a count pill. It is never reduced to a coloured dot or a stripe down the side of a card or row. That is the category default this system refuses.",
+        "section": "colors"
+      },
+      {
+        "name": "The On-Colour Rule",
+        "body": "Text on a band always uses that band's on-colour, never plain ink. White on Schedule blue measures 4.51:1, the thinnest margin in the system (white on Do Now red is 4.77:1). It passes with no headroom, so nothing that lightens the blue is ever laid over it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Rule",
+        "body": "Secondary text on a group tint uses `muted-on-tint`, which holds at least 5.50:1 on the light tints and 5.02:1 on the dark ones. Plain `muted` is for the card surface, where the dark value measures 5.43:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ordinary Weight Rule",
+        "body": "Words stop at 600. Weight 700 belongs only to numerals on group colour: key tabs, counts and numbered badges. A band label gets its presence from the band, not from a heavier weight.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Display Rule",
+        "body": "Nothing is set above the 22px settings title. The dashboard has no page header, and nothing on it is larger than the 16px band label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Any Label Rule",
+        "body": "Quadrant labels are user text: any length, any characters, with emoji or without. Labels hold one line and ellipsize. Subtitles and hostnames give way first: they shrink before the label or title does, and a band's subtitle wraps onto its own line in narrow windows. The emoji in the default labels are label content, not part of the type system.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Viewport Rule",
+        "body": "At desktop sizes the dashboard fits the window: the matrix flexes, and long lists scroll inside their own quadrant rather than pushing the page.",
+        "section": "layout"
+      },
+      {
+        "name": "The Chrome 92 Rule",
+        "body": "Layout and colour use only what Chrome 92 supports: no `:has()` and no `color-mix()`. Each section's colours come from custom properties (`--c`, `--on-c`, `--tint`) set by its quadrant-key selector. Container queries and view transitions are enhancement only, never required.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Lift Rule",
+        "body": "Only a layer that floats over the page (the key list) is lifted. Everything resting on the page uses the resting shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Keycap Bevel Rule",
+        "body": "A keycap's 2px bottom border is its only depth, and it is the only offset edge in the system.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Key Tab Rule",
+        "body": "A section that has a key has a square top-left corner, and its key tab rises from that corner. The tab has rounded top corners and a square foot, is the band's colour, and overlaps the band by 1px so the two read as one shape. The band itself rounds only its top-right corner. A section without a key (the Inbox) has no tab and rounds all four corners.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do take every quadrant colour from the group tokens (`do`, `schedule`, `delegate`, `eliminate`) and pair it with its own `on-` colour, in both schemes.",
+      "Do open every quadrant section with a full band and, when the quadrant has a key, a key tab rising from a square top-left corner.",
+      "Do put a keycap beside every action a key performs; on a band, switch the keycap to a `currentColor` outline.",
+      "Do mark the focus tab in place with its quadrant's tint, a Focus mark and the 15px/600 focus title.",
+      "Do set secondary text on a tint in `muted-on-tint`.",
+      "Do keep weights ordinary: 400 for body, 500–600 for headings and labels, 700 only for numerals on group colour.",
+      "Do keep labels, titles and hostnames to one ellipsized line, and let subtitles and hostnames give way first.",
+      "Do define every new colour for both light and dark, and let `prefers-color-scheme` switch them.",
+      "Do stay within Chrome 92 CSS, and set per-quadrant colour through `--c`, `--on-c` and `--tint`; use container queries and view transitions as enhancement only.",
+      "Do draw icons as inline SVG strokes in `currentColor` (2px, round caps, 24-unit grid)."
+    ],
+    "donts": [
+      "Don't re-hue, lighten or brand-swap a group colour; the extension has to match the tab strip.",
+      "Don't signal a quadrant with a coloured dot, a side stripe on a card or row, or four identical grey cards.",
+      "Don't add a page header or a display tier to the dashboard; the dividers are the page.",
+      "Don't set a heading heavier than 600 to give it presence; the band gives it presence.",
+      "Don't lift a resting surface; the key list is the only element with lift.",
+      "Don't use hard offset shadows; the keycap's 2px bottom border is the only offset edge.",
+      "Don't use glyph characters or emoji as icons, or treat the emoji in the default labels as design elements; a label may have none.",
+      "Don't put a small label above a heading as a kicker, or fill text with a gradient.",
+      "Don't confuse Chrome Action Blue (`primary`, `link`, `ring`) with Schedule Blue; one is the interface, the other is a quadrant."
+    ]
+  }
+}

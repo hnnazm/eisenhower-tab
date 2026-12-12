@@ -1,0 +1,53 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+People who install a Chrome extension from the Chrome Web Store because they keep too many tabs open. Most have never heard the term "Eisenhower matrix", so every surface has to make the four quadrants explain themselves: what each one means and what belongs there.
+
+They triage mostly from the keyboard. They press a shortcut on the tab in front of them and move on. The popup and the dashboard are where they check state and fix mistakes, not where triage mainly happens.
+
+The dashboard is also their new tab page. They see it many times a day, often for a second or two before typing an address, so it has to read at a glance and work entirely from the keyboard. The first thing it tells them is which tab to focus on now.
+
+## Product Purpose
+Sort open tabs by urgency and importance into four quadrants: Do Now, Schedule, Delegate, Eliminate. Then act on them: switch to a tab, move it, or close what doesn't matter. Success is a smaller, deliberate set of open tabs, where the urgent and important ones are easy to find, and closing the rest feels safe.
+
+## Positioning
+Chrome's native tab groups are the only state. A quadrant is just a tab group whose title matches the quadrant's label. Nothing is stored beside it, so the tab strip, the popup, the dashboard and the context menu always agree. Uninstalling leaves ordinary tab groups behind.
+
+## Operating Context
+- **Keyboard:** Alt+Shift+1–3 toggle the current tab in or out of Do Now, Schedule and Delegate, and Alt+Shift+0 opens the dashboard. Chrome lets an extension suggest at most four shortcuts, so Eliminate and removing a tab from its quadrant have commands with no default key. Users bind or change keys at chrome://extensions/shortcuts, because Chrome doesn't let extensions set shortcuts.
+- **Context menu:** right-clicking the page or the toolbar icon offers the same actions.
+- **Popup:** opens on the toolbar icon. It shows the current tab, the four quadrants with this window's counts and shortcuts, and links to the dashboard and settings. While it is open, 1–4 file the current tab and 0 takes it out.
+- **Dashboard:** Chrome's new tab page, also reachable from the popup. It lists every tab in every window by quadrant, plus an Inbox for untriaged tabs. Each row offers switch, move, remove and close, all reachable from the keyboard, and the page has Close all for Eliminate behind an in-page confirmation. It updates live as tabs and groups change anywhere. It has no search box; the address bar searches. Opening a tab from it switches to that tab and closes the dashboard, so new tabs don't pile up. On a new tab Chrome gives the address bar the focus, so the page says to click it before the keys work.
+- **Options page:** sets quadrant labels (synced across devices) and lists the shortcuts, with a link to change them.
+
+## Capabilities and Constraints
+- Manifest V3 extension. Vanilla ES modules with no build step. Chrome 92+.
+- Permissions: tabs, tabGroups, contextMenus, storage.
+- The popup is constrained by Chrome's popup size limits.
+- Chrome's new tab override is fixed in the manifest. Users can't switch it off in the extension's settings, only by disabling the extension.
+- All surfaces are tested with node --test and jsdom. Element ids, classes, data attributes and ARIA states used by the tests are part of the contract.
+- Quadrant labels are user-editable. Every surface must handle any label length and any characters, including emoji or none.
+- Tab titles are untrusted page content and are rendered as text only.
+- **The focus tab:** the first Do Now tab in tab-strip order (by window, then position). When Do Now is empty, it's the first Schedule tab. When both are empty, the page asks the user to sort the Inbox. Delegate and Eliminate are never the focus. Enter switches to it. Nothing beyond the tab groups is stored to decide it.
+
+## Brand Commitments
+- Each quadrant keeps its Chrome tab-group colour: Do Now red, Schedule blue, Delegate yellow, Eliminate grey. Extension pages must match what the user sees in the tab strip.
+- Every page follows the operating system's light or dark setting.
+- Nothing else visual is binding. The emoji in the default labels are not a commitment.
+
+## Evidence on Hand
+- No users, testimonials, store listing, screenshots or metrics exist yet. None may be invented.
+- Icons: extension/icons/icon16.png, icon32.png, icon48.png, icon128.png.
+
+## Product Principles
+1. Focus first. A new tab answers "what now?" before anything else: one tab, named, one keystroke away.
+2. The tab strip is the truth. Every surface reflects Chrome's tab groups as they are, and never keeps a second copy that could drift.
+3. Keyboard first. Every surface shows the shortcuts, so using the mouse teaches the keys. The dashboard itself is driven from the keyboard.
+4. Explain the matrix in place. A first-time user should understand each quadrant from its own label and description, with no separate tutorial.
+5. Closing is safe and deliberate. Destructive bulk actions ask first, inside the page, and say exactly what they will do.
