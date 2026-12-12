@@ -5,6 +5,7 @@ import {
   removeTabFromQuadrant,
   toggleTabQuadrant
 } from "../quadrants.js";
+import { focusTab } from "../tabs.js";
 
 const titleElement = document.getElementById("current-tab-title");
 const statusElement = document.getElementById("status");
@@ -92,12 +93,11 @@ removeButton.addEventListener("click", () =>
 async function openDashboard() {
   const url = chrome.runtime.getURL("dashboard/dashboard.html");
   const existing = (await chrome.tabs.query({})).find((tab) => tab.url === url);
-  if (!existing) {
+  if (existing) {
+    await focusTab(existing);
+  } else {
     await chrome.tabs.create({ url });
-    return;
   }
-  await chrome.tabs.update(existing.id, { active: true });
-  await chrome.windows.update(existing.windowId, { focused: true });
 }
 
 document.getElementById("dashboard").addEventListener("click", openDashboard);
