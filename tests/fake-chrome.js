@@ -157,7 +157,9 @@ export function createFakeChrome() {
   return {
     chrome,
 
-    addTab({ windowId = 1, active = false, title = "Tab" } = {}) {
+    // Passing `title: undefined` models Chrome withholding the title.
+    addTab({ windowId = 1, active = false, ...rest } = {}) {
+      const title = "title" in rest ? rest.title : "Tab";
       if (active) {
         for (const tab of tabs.values()) {
           if (tab.windowId === windowId) tab.active = false;

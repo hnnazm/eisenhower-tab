@@ -1,0 +1,72 @@
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import { installFakeChrome } from "./fake-chrome.js";
+import { QUADRANTS } from "../extension/quadrants.js";
+
+const popupHtml = readFileSync(new URL("../extension/popup/popup.html", import.meta.url), "utf8");
+
+let fake;
+let instance = 0;
+
+beforeEach(() => {
+  fake = installFakeChrome();
+});
+
+// The fake's API calls settle on setImmediate, so polling on it is deterministic.
+async function until(predicate, description) {
+  for (let i = 0; i < 500; i++) {
+    if (predicate()) return;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error(`timed out waiting for ${description}`);
+}
+
+// Opens a fresh popup against the current fake and waits for its first render.
+async function openPopup() {
+  const { document } = new JSDOM(popupHtml).window;
+  globalThis.document = document;
+  instance += 1;
+  await import(`../extension/popup/popup.js?instance=${instance}`);
+  const title = document.getElementById("current-tab-title");
+  await until(() => title.textContent !== "Loading…", "first render");
+  return document;
+}
+
+function quadrantButton(document, key) {
+  return document.querySelector(`button.quadrant[data-key="${key}"]`);
+}
+
+test("shows a button for each quadrant with its tab count", async () => {
+  const current = fake.addTab({ active: true });
+  const other = fake.addTab();
+  fake.addGroup({ tabIds: [current.id, other.id], title: "🔥 Do Now", color: "red" });
+
+  const document = await openPopup();
+
+  const buttons = [...document.querySelectorAll("button.quadrant")];
+  assert.deepEqual(
+    buttons.map((button) => [
+      button.querySelector(".label").textContent,
+      button.querySelector(".sub").textContent,
+      button.querySelector(".count").textContent
+    ]),
+    [
+      [QUADRANTS.do.title, QUADRANTS.do.subtitle, "2"],
+      [QUADRANTS.schedule.title, QUADRANTS.schedule.subtitle, "0"],
+      [QUADRANTS.delegate.title, QUADRANTS.delegate.subtitle, "0"],
+      [QUADRANTS.eliminate.title, QUADRANTS.eliminate.subtitle, "0"]
+    ]
+  );
+});
+
+test("shows the current tab's title, falling back to \"Current tab\" when Chrome withholds it", async () => {
+  fake.addTab({ active: true, title: "Quarterly report" });
+  let document = await openPopup();
+  assert.equal(document.getElementById("current-tab-title").textContent, "Quarterly report");
+
+  fake.addTab({ active: true, title: undefined });
+  document = await openPopup();
+  assert.equal(document.getElementById("current-tab-title").textContent, "Current tab");
+});
