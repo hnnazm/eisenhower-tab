@@ -38,3 +38,12 @@ export async function toggleTabQuadrant(tabId, quadrantKey) {
   await addTabToQuadrant(tab, QUADRANTS[quadrantKey]);
   return "added";
 }
+
+// Takes the tab out of its quadrant. Groups that aren't quadrants are left
+// alone. Returns the quadrant the tab left, or null.
+export async function removeTabFromQuadrant(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  const quadrantKey = await getTabQuadrant(tab);
+  if (quadrantKey) await chrome.tabs.ungroup(tab.id);
+  return quadrantKey;
+}

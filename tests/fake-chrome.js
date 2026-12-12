@@ -139,6 +139,16 @@ export function createFakeChrome() {
       return { ...tab };
     },
 
+    // Creates a group (as the user or another extension would) holding the given tabs.
+    addGroup({ tabIds, title = "", color = "grey" }) {
+      const targets = tabIds.map(requireTab);
+      const group = createGroup(targets[0].windowId);
+      Object.assign(group, { title, color });
+      for (const tab of targets) tab.groupId = group.id;
+      pruneEmptyGroups();
+      return { ...group };
+    },
+
     tab: (tabId) => ({ ...requireTab(tabId) }),
 
     groups: (windowId) =>

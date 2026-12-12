@@ -66,3 +66,12 @@ test("commands that aren't quadrant shortcuts are ignored", async () => {
 
   assert.equal(fake.groupOf(tab.id), null);
 });
+
+test("the remove shortcut takes the tab out of its quadrant", async () => {
+  const tab = fake.addTab({ active: true });
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-remove", tab);
+
+  assert.equal(fake.groupOf(tab.id), null);
+});

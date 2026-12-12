@@ -21,3 +21,11 @@ test("manifest references only files that exist", () => {
     assert.ok(existsSync(new URL(file, extensionDir)), `missing ${file}`);
   }
 });
+
+test("the remove command is declared without a suggested key, keeping suggestions within Chrome's limit of four", () => {
+  const commands = manifest.commands ?? {};
+  assert.ok(commands["quadrant-remove"], "quadrant-remove command missing");
+  assert.equal(commands["quadrant-remove"].suggested_key, undefined);
+  const suggested = Object.values(commands).filter((command) => command.suggested_key);
+  assert.ok(suggested.length <= 4, `${suggested.length} suggested keys`);
+});

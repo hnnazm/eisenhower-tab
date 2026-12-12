@@ -1,7 +1,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeChrome } from "./fake-chrome.js";
-import { toggleTabQuadrant } from "../extension/quadrants.js";
+import { removeTabFromQuadrant, toggleTabQuadrant } from "../extension/quadrants.js";
 
 let fake;
 
@@ -61,4 +61,24 @@ test("toggling a tab in another quadrant moves it there", async () => {
 
   assert.equal(result, "added");
   assert.equal(fake.groupOf(tab.id).title, "📅 Schedule");
+});
+
+test("removing a tab in a quadrant ungroups it and reports the quadrant", async () => {
+  const tab = fake.addTab();
+  await toggleTabQuadrant(tab.id, "delegate");
+
+  const removed = await removeTabFromQuadrant(tab.id);
+
+  assert.equal(removed, "delegate");
+  assert.equal(fake.groupOf(tab.id), null);
+});
+
+test("removing leaves a user-made group alone", async () => {
+  const tab = fake.addTab();
+  const userGroup = fake.addGroup({ tabIds: [tab.id], title: "Research" });
+
+  const removed = await removeTabFromQuadrant(tab.id);
+
+  assert.equal(removed, null);
+  assert.equal(fake.groupOf(tab.id).id, userGroup.id);
 });
