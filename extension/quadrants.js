@@ -47,3 +47,16 @@ export async function removeTabFromQuadrant(tabId) {
   if (quadrantKey) await chrome.tabs.ungroup(tab.id);
   return quadrantKey;
 }
+
+// Number of tabs in each quadrant of the window, keyed by quadrant. Tabs in
+// groups that aren't quadrants are not counted.
+export async function countTabsByQuadrant(windowId) {
+  const counts = Object.fromEntries(Object.keys(QUADRANTS).map((key) => [key, 0]));
+  const groups = await chrome.tabGroups.query({ windowId });
+  const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(group.title)]));
+  for (const tab of await chrome.tabs.query({ windowId })) {
+    const quadrantKey = quadrantByGroupId.get(tab.groupId);
+    if (quadrantKey) counts[quadrantKey] += 1;
+  }
+  return counts;
+}

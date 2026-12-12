@@ -1,7 +1,7 @@
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeChrome } from "./fake-chrome.js";
-import { removeTabFromQuadrant, toggleTabQuadrant } from "../extension/quadrants.js";
+import { countTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../extension/quadrants.js";
 
 let fake;
 
@@ -81,4 +81,36 @@ test("removing leaves a user-made group alone", async () => {
 
   assert.equal(removed, null);
   assert.equal(fake.groupOf(tab.id).id, userGroup.id);
+});
+
+test("counts the tabs in each quadrant of a window", async () => {
+  const doTabs = [fake.addTab(), fake.addTab()];
+  const eliminateTab = fake.addTab();
+  const otherWindowTab = fake.addTab({ windowId: 2 });
+  for (const tab of doTabs) await toggleTabQuadrant(tab.id, "do");
+  await toggleTabQuadrant(eliminateTab.id, "eliminate");
+  await toggleTabQuadrant(otherWindowTab.id, "do");
+
+  const counts = await countTabsByQuadrant(1);
+
+  assert.deepEqual(counts, { do: 2, schedule: 0, delegate: 0, eliminate: 1 });
+});
+
+test("counts add up across duplicate quadrant groups", async () => {
+  const [a, b, c] = [fake.addTab(), fake.addTab(), fake.addTab()];
+  fake.addGroup({ tabIds: [a.id, b.id], title: "🔥 Do Now", color: "red" });
+  fake.addGroup({ tabIds: [c.id], title: "🔥 Do Now", color: "red" });
+
+  const counts = await countTabsByQuadrant(1);
+
+  assert.deepEqual(counts, { do: 3, schedule: 0, delegate: 0, eliminate: 0 });
+});
+
+test("tabs in user-made groups aren't counted", async () => {
+  const tab = fake.addTab();
+  fake.addGroup({ tabIds: [tab.id], title: "Research" });
+
+  const counts = await countTabsByQuadrant(1);
+
+  assert.deepEqual(counts, { do: 0, schedule: 0, delegate: 0, eliminate: 0 });
 });
