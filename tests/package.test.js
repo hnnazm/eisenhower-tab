@@ -1,0 +1,107 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { inflateRawSync } from "node:zlib";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../scripts/package.js", import.meta.url));
+
+// A throwaway repository shaped like this one, with the given files committed.
+function repository(t, files) {
+  const root = mkdtempSync(join(tmpdir(), "package-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  write(root, { "package.json": JSON.stringify({ name: "tab-matrix" }), ...files });
+  const git = (...args) =>
+    execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", ...args], { cwd: root });
+  git("init", "--quiet");
+  git("add", ".");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--quiet", "-m", "fixture");
+  return root;
+}
+
+function write(root, files) {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+}
+
+function runPackage(root, ...args) {
+  return execFileSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8", stdio: "pipe" });
+}
+
+const manifest = (version) => JSON.stringify({ manifest_version: 3, name: "Fixture", version });
+
+// The files in a zip archive and their text, read through its central
+// directory. Entries are stored (method 0) or deflated (method 8).
+function zipFiles(path) {
+  const zip = readFileSync(path);
+  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const count = zip.readUInt16LE(end + 10);
+  let offset = zip.readUInt32LE(end + 16);
+  const files = new Map();
+  for (let i = 0; i < count; i++) {
+    const method = zip.readUInt16LE(offset + 10);
+    const size = zip.readUInt32LE(offset + 20);
+    const nameLength = zip.readUInt16LE(offset + 28);
+    const extraLength = zip.readUInt16LE(offset + 30);
+    const commentLength = zip.readUInt16LE(offset + 32);
+    const local = zip.readUInt32LE(offset + 42);
+    const name = zip.toString("utf8", offset + 46, offset + 46 + nameLength);
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    const data = zip.subarray(start, start + size);
+    if (!name.endsWith("/")) files.set(name, (method === 8 ? inflateRawSync(data) : data).toString("utf8"));
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return files;
+}
+
+const zipEntries = (path) => [...zipFiles(path).keys()].sort();
+
+const releaseFiles = (root) => readdirSync(join(root, "dist", "release"));
+
+test("the package holds the committed extension, with manifest.json at its root", (t) => {
+  const root = repository(t, {
+    "extension/manifest.json": manifest("1.2.3"),
+    "extension/popup/popup.html": "<!DOCTYPE html>",
+    "tests/popup.test.js": "",
+    "README.md": ""
+  });
+
+  runPackage(root);
+
+  const [zip] = releaseFiles(root);
+  assert.deepEqual(zipEntries(join(root, "dist", "release", zip)), ["manifest.json", "popup/popup.html"]);
+});
+
+test("the package is named after the manifest's version", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("2.0.1") });
+
+  const output = runPackage(root);
+
+  assert.deepEqual(releaseFiles(root), ["tab-matrix-2.0.1.zip"]);
+  assert.match(output, /dist\/release\/tab-matrix-2\.0\.1\.zip/);
+});
+
+test("files that aren't committed stay out of the package", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0"), "extension/popup.js": "committed();" });
+  write(root, { "extension/notes.txt": "scratch", "extension/popup.js": "edited();" });
+
+  runPackage(root);
+
+  const zip = join(root, "dist", "release", "tab-matrix-1.0.0.zip");
+  assert.deepEqual(zipEntries(zip), ["manifest.json", "popup.js"]);
+  assert.equal(zipFiles(zip).get("popup.js"), "committed();");
+});
+
+test("the release folder holds only the current package", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0") });
+  write(root, { "dist/release/tab-matrix-0.9.0.zip": "an older build" });
+
+  runPackage(root);
+
+  assert.deepEqual(releaseFiles(root), ["tab-matrix-1.0.0.zip"]);
+});
