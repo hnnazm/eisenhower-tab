@@ -1,11 +1,11 @@
-import { QUADRANTS, REMOVE_ACTION_ID, loadQuadrants, quadrantActionId } from "../config.js";
+import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, loadQuadrants, quadrantActionId } from "../config.js";
 import {
   countTabsByQuadrant,
   getTabQuadrant,
   removeTabFromQuadrant,
   toggleTabQuadrant
 } from "../quadrants.js";
-import { focusTab } from "../tabs.js";
+import { openDashboard } from "../tabs.js";
 
 const titleElement = document.getElementById("current-tab-title");
 const statusElement = document.getElementById("status");
@@ -57,6 +57,7 @@ async function render() {
   }
   removeButton.disabled = currentKey === null;
   removeButton.querySelector(".shortcut").textContent = shortcutOf.get(REMOVE_ACTION_ID) ?? "";
+  document.querySelector("#dashboard .shortcut").textContent = shortcutOf.get(DASHBOARD_COMMAND_ID) ?? "";
   titleElement.textContent = tab.title || "Current tab";
 }
 
@@ -94,18 +95,6 @@ removeButton.addEventListener("click", () =>
     return removedKey ? `Removed from ${(await loadQuadrants())[removedKey].title}` : "Not in a quadrant";
   })
 );
-
-// Switches to the dashboard if it is already open, so clicks don't pile up
-// duplicate dashboards.
-async function openDashboard() {
-  const url = chrome.runtime.getURL("dashboard/dashboard.html");
-  const existing = (await chrome.tabs.query({})).find((tab) => tab.url === url);
-  if (existing) {
-    await focusTab(existing);
-  } else {
-    await chrome.tabs.create({ url });
-  }
-}
 
 document.getElementById("dashboard").addEventListener("click", openDashboard);
 

@@ -30,12 +30,14 @@ test("a quadrant shortcut toggles the tab Chrome passes in", async () => {
   assert.equal(fake.groupOf(passed.id).title, "🔥 Do Now");
 });
 
+// Eliminate has no default key: Chrome allows four suggestions, and the
+// fourth opens the dashboard.
 test("every quadrant shortcut in the manifest toggles its own quadrant", async () => {
   const shortcuts = [
     ["quadrant-do", "Alt+Shift+1", "do"],
     ["quadrant-schedule", "Alt+Shift+2", "schedule"],
     ["quadrant-delegate", "Alt+Shift+3", "delegate"],
-    ["quadrant-eliminate", "Alt+Shift+4", "eliminate"]
+    ["quadrant-eliminate", undefined, "eliminate"]
   ];
 
   for (const [command, key, quadrantKey] of shortcuts) {
@@ -195,3 +197,33 @@ test("the menu uses saved labels, on install and after a change", async () => {
   assert.equal(menuTitle("quadrant-do"), "Right now — Urgent & Important");
   assert.deepEqual(fake.menuErrors(), []);
 });
+
+test("the dashboard shortcut opens the dashboard", async () => {
+  fake.addTab({ active: true });
+
+  await fake.chrome.commands.onCommand.dispatch("open-dashboard");
+  await until(() => fake.openedUrls().length > 0, "a new tab");
+
+  assert.deepEqual(fake.openedUrls(), ["chrome-extension://fake/dashboard/dashboard.html"]);
+});
+
+test("the dashboard shortcut switches to a dashboard that's already open", async () => {
+  fake.addTab({ windowId: 1, active: true });
+  fake.addTab({ windowId: 2, active: true });
+  const dashboard = fake.addTab({ windowId: 2, url: "chrome-extension://fake/dashboard/dashboard.html" });
+
+  await fake.chrome.commands.onCommand.dispatch("open-dashboard");
+  await until(() => fake.focusedWindow() === 2, "the dashboard's window to focus");
+
+  assert.ok(fake.tab(dashboard.id).active);
+  assert.deepEqual(fake.openedUrls(), []);
+});
+
+// The fake's API calls settle on setImmediate, so polling on it is deterministic.
+async function until(predicate, description) {
+  for (let i = 0; i < 500; i++) {
+    if (predicate()) return;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error(`timed out waiting for ${description}`);
+}

@@ -138,8 +138,9 @@ test("lists each action with its shortcut, or \"Not set\"", async () => {
     ["Today", "Alt+Shift+1"],
     ["📅 Schedule", "Alt+Shift+2"],
     ["👥 Delegate", "Not set"],
-    ["🗑️ Eliminate", "Alt+Shift+4"],
+    ["🗑️ Eliminate", "Not set"],
     ["Remove from quadrant", "Not set"],
+    ["Open the dashboard", "Alt+Shift+0"],
     ["Open the popup", "Not set"]
   ]);
 });
@@ -152,7 +153,7 @@ test("the shortcuts table shows bound shortcuts as keycaps", async () => {
   const keycaps = [...document.querySelectorAll("#shortcuts tbody tr")].map(
     (row) => row.cells[1].querySelector("kbd")?.textContent ?? null
   );
-  assert.deepEqual(keycaps.slice(0, 5), ["Alt+Shift+1", "Alt+Shift+2", null, "Alt+Shift+4", null]);
+  assert.deepEqual(keycaps.slice(0, 6), ["Alt+Shift+1", "Alt+Shift+2", null, null, null, "Alt+Shift+0"]);
 });
 
 test("\"Change shortcuts\" opens Chrome's shortcuts page", async () => {

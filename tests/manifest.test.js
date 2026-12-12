@@ -48,6 +48,15 @@ test("no more than four commands suggest a key, Chrome's limit", () => {
   assert.ok(suggesting.length <= 4, `${suggesting.length} commands suggest a key`);
 });
 
+test("opening the dashboard is a command of its own, suggesting Alt+Shift+0", () => {
+  assert.ok(manifest.commands?.["open-dashboard"]?.description, "open-dashboard command missing");
+  assert.equal(manifest.commands["open-dashboard"].suggested_key?.default, "Alt+Shift+0");
+});
+
+test("Eliminate gives its suggested key to the dashboard", () => {
+  assert.equal(manifest.commands?.["quadrant-eliminate"]?.suggested_key, undefined);
+});
+
 test("the remove command is declared without a suggested key, keeping suggestions within Chrome's limit of four", () => {
   const commands = manifest.commands ?? {};
   assert.ok(commands["quadrant-remove"], "quadrant-remove command missing");

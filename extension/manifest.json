@@ -45,11 +45,14 @@
       "description": "Delegate (Urgent, Not Important)"
     },
     "quadrant-eliminate": {
-      "suggested_key": { "default": "Alt+Shift+4" },
       "description": "Eliminate (Not Urgent, Not Important)"
     },
     "quadrant-remove": {
       "description": "Remove tab from its quadrant"
+    },
+    "open-dashboard": {
+      "suggested_key": { "default": "Alt+Shift+0" },
+      "description": "Open the dashboard"
     }
   }
 }

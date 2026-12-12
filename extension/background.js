@@ -1,5 +1,6 @@
-import { QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "./config.js";
+import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "./config.js";
 import { removeTabFromQuadrant, renameQuadrantGroups, toggleTabQuadrant } from "./quadrants.js";
+import { openDashboard } from "./tabs.js";
 
 const ACTIONS = {
   ...Object.fromEntries(
@@ -58,7 +59,9 @@ function enqueue(work) {
   return queue;
 }
 
-chrome.commands.onCommand.addListener((command, tab) => enqueue(() => perform(command, tab)));
+chrome.commands.onCommand.addListener((command, tab) =>
+  enqueue(() => (command === DASHBOARD_COMMAND_ID ? openDashboard() : perform(command, tab)))
+);
 
 chrome.runtime.onInstalled.addListener(() => enqueue(rebuildMenu));
 

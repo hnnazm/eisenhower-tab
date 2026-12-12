@@ -1,4 +1,4 @@
-import { QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "../config.js";
+import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "../config.js";
 
 const statusElement = document.getElementById("status");
 
@@ -107,6 +107,7 @@ async function renderShortcuts() {
   const actions = [
     ...Object.values(quadrants).map((quadrant) => [quadrant.title, quadrantActionId(quadrant.key)]),
     ["Remove from quadrant", REMOVE_ACTION_ID],
+    ["Open the dashboard", DASHBOARD_COMMAND_ID],
     ["Open the popup", OPEN_POPUP_COMMAND]
   ];
   document

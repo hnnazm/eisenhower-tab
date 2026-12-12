@@ -9,6 +9,7 @@ export const QUADRANTS = {
 // Action ids double as the manifest's command names and the menu item ids.
 export const quadrantActionId = (key) => `quadrant-${key}`;
 export const REMOVE_ACTION_ID = "quadrant-remove";
+export const DASHBOARD_COMMAND_ID = "open-dashboard";
 
 // The quadrants with the given saved labels in place of the defaults. A blank
 // label means the default.

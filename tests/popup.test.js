@@ -275,3 +275,14 @@ test("number keys held with Ctrl, Alt or ⌘ are left to the browser", async () 
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(fake.groupOf(current.id), null);
 });
+
+test("the Dashboard link shows its shortcut, and none once it's unbound", async () => {
+  fake.addTab({ active: true });
+  let document = await openPopup();
+  const shortcutOf = () => document.querySelector("#dashboard .shortcut")?.textContent;
+  assert.equal(shortcutOf(), "Alt+Shift+0");
+
+  fake.setShortcut("open-dashboard", "");
+  document = await openPopup();
+  assert.equal(shortcutOf(), "");
+});
