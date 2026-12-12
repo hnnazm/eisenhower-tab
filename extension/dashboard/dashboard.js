@@ -13,6 +13,13 @@ function element(tag, className, text) {
   return node;
 }
 
+function button(className, text, id) {
+  const node = element("button", className, text);
+  node.type = "button";
+  if (id) node.id = id;
+  return node;
+}
+
 const sections = new Map(
   [...Object.keys(QUADRANTS), INBOX.key].map((key) => {
     const section = element("section", "column");
@@ -24,13 +31,6 @@ const sections = new Map(
     return [key, section];
   })
 );
-
-function button(className, text, id) {
-  const node = element("button", className, text);
-  node.type = "button";
-  if (id) node.id = id;
-  return node;
-}
 
 // "Close all" for Eliminate asks inside the page before closing anything.
 function closeAllControls() {
@@ -48,6 +48,8 @@ function closeAllControls() {
 }
 
 sections.get("eliminate").querySelector("header").append(closeAllControls());
+const closeAllButton = document.getElementById("close-eliminate");
+const confirmation = document.getElementById("confirm-close");
 
 function hostOf(url) {
   try {
@@ -70,8 +72,7 @@ function quadrantChips(quadrants, currentKey) {
   const chips = element("span", "chips");
   Object.values(quadrants).forEach((quadrant, index) => {
     const isCurrent = quadrant.key === currentKey;
-    const chip = element("button", "chip", String(index + 1));
-    chip.type = "button";
+    const chip = button("chip", String(index + 1));
     chip.dataset.quadrant = quadrant.key;
     chip.title = `${isCurrent ? "Remove from" : "Move to"} ${quadrant.title}`;
     chip.setAttribute("aria-pressed", String(isCurrent));
@@ -83,35 +84,37 @@ function quadrantChips(quadrants, currentKey) {
 function tabRow(tab, quadrants, currentKey, windowNumber) {
   const row = element("li", "tab");
   row.dataset.tabId = String(tab.id);
-  const title = element("button", "title", tab.title);
-  title.type = "button";
-  row.append(title, element("span", "host", hostOf(tab.url)));
+  row.append(button("title", tab.title), element("span", "host", hostOf(tab.url)));
   if (windowNumber) row.append(element("span", "window", `Window ${windowNumber}`));
-  const close = element("button", "close", "×");
-  close.type = "button";
+  const close = button("close", "×");
   close.title = "Close tab";
   close.setAttribute("aria-label", "Close tab");
   row.append(quadrantChips(quadrants, currentKey), close);
   return row;
 }
 
+// Every tab by quadrant, except the tab this page is shown in.
+async function listOtherTabs() {
+  const self = await chrome.tabs.getCurrent();
+  const lists = await listTabsByQuadrant();
+  return Object.fromEntries(
+    Object.entries(lists).map(([key, tabs]) => [key, tabs.filter((tab) => tab.id !== self?.id)])
+  );
+}
+
 // The tabs shown by the last render, by id, for the row buttons to act on.
 let shownTabs = new Map();
 let shownEliminateCount = 0;
 
-// Redraws every column from the tab groups. The page's own tab is left out.
+// Redraws every column from the tab groups.
 async function render() {
   const quadrants = await loadQuadrants();
-  const lists = await listTabsByQuadrant();
-  const self = await chrome.tabs.getCurrent();
+  const listed = await listOtherTabs();
   const columns = { ...quadrants, [INBOX.key]: INBOX };
-  const listed = Object.fromEntries(
-    Object.entries(lists).map(([key, tabs]) => [key, tabs.filter((tab) => tab.id !== self?.id)])
-  );
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
   shownTabs = new Map(Object.values(listed).flat().map((tab) => [tab.id, tab]));
   shownEliminateCount = listed.eliminate.length;
-  document.getElementById("close-eliminate").disabled = shownEliminateCount === 0;
+  closeAllButton.disabled = shownEliminateCount === 0;
   for (const [key, section] of sections) {
     const tabs = listed[key];
     section.querySelector(".label").textContent = columns[key].title;
@@ -161,9 +164,6 @@ document.getElementById("board").addEventListener("click", (event) => {
   }
 });
 
-const closeAllButton = document.getElementById("close-eliminate");
-const confirmation = document.getElementById("confirm-close");
-
 function showConfirmation(visible) {
   confirmation.hidden = !visible;
   closeAllButton.hidden = visible;
@@ -185,9 +185,8 @@ document.getElementById("confirm-close-no").addEventListener("click", () => show
 document.getElementById("confirm-close-yes").addEventListener("click", () =>
   act(async () => {
     showConfirmation(false);
-    const self = await chrome.tabs.getCurrent();
-    const { eliminate } = await listTabsByQuadrant();
-    const tabIds = eliminate.map((tab) => tab.id).filter((id) => id !== self?.id);
+    const { eliminate } = await listOtherTabs();
+    const tabIds = eliminate.map((tab) => tab.id);
     await chrome.tabs.remove(tabIds);
     return `Closed ${tabCount(tabIds.length)}`;
   })
