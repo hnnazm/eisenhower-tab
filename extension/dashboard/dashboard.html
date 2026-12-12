@@ -2,16 +2,41 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Eisenhower Tab Matrix dashboard</title>
+  <meta name="color-scheme" content="light dark" />
+  <title>Tab Matrix</title>
+  <link rel="icon" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="../theme.css" />
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
-  <header class="page-header">
-    <h1>Eisenhower Tab Matrix</h1>
-    <span id="status" role="status"></span>
-  </header>
-
   <main id="board"></main>
+
+  <footer class="keybar">
+    <button id="keys-asleep" type="button" hidden>Use the keys here</button>
+    <span class="legend">
+      <span><kbd>J</kbd> <kbd>K</kbd> move</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd> file</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>X</kbd> close</span>
+    </span>
+    <button id="key-help-toggle" type="button" aria-expanded="false" aria-controls="key-help" aria-keyshortcuts="?">All keys <kbd>?</kbd></button>
+    <span id="status" role="status"></span>
+    <button id="inbox-toggle" type="button" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="i"></button>
+  </footer>
+
+  <section id="key-help" aria-label="Keyboard shortcuts" hidden>
+    <dl>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Move to the next or previous tab</dd>
+      <dt><kbd>↵</kbd></dt><dd>Switch to the tab</dd>
+      <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>File the tab in a quadrant, or take it out if it's already there</dd>
+      <dt><kbd>0</kbd></dt><dd>Send the tab back to the Inbox</dd>
+      <dt><kbd>X</kbd></dt><dd>Close the tab</dd>
+      <dt><kbd>⇧</kbd><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Expand a quadrant to the full page</dd>
+      <dt><kbd>I</kbd></dt><dd>Show or hide the Inbox</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close this list, or go back to all four quadrants</dd>
+      <dt><kbd>?</kbd></dt><dd>Show or hide this list</dd>
+    </dl>
+  </section>
 
   <script type="module" src="dashboard.js"></script>
 </body>

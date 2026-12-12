@@ -224,3 +224,54 @@ test("the Dashboard link switches to a dashboard that's already open", async () 
   assert.ok(fake.tab(dashboard.id).active);
   assert.deepEqual(fake.openedUrls(), []);
 });
+
+function press(document, key, code, options = {}) {
+  const event = new document.defaultView.KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true, ...options });
+  document.body.dispatchEvent(event);
+  return event;
+}
+
+test("each quadrant carries its number key on a tab", async () => {
+  fake.addTab({ active: true });
+  const document = await openPopup();
+
+  const keys = [...document.querySelectorAll("button.quadrant")].map((button) => button.querySelector(".key-tab").textContent);
+  assert.deepEqual(keys, ["1", "2", "3", "4"]);
+});
+
+test("a number key files the current tab, like its quadrant's button", async () => {
+  const current = fake.addTab({ active: true });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  press(document, "3", "Digit3");
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Moved to 👥 Delegate");
+  assert.equal(fake.groupOf(current.id).title, "👥 Delegate");
+});
+
+test("0 takes the current tab out of its quadrant", async () => {
+  const current = fake.addTab({ active: true });
+  fake.addGroup({ tabIds: [current.id], title: "🔥 Do Now", color: "red" });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  press(document, "0", "Digit0");
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Removed from 🔥 Do Now");
+  assert.equal(fake.groupOf(current.id), null);
+});
+
+test("number keys held with Ctrl, Alt or ⌘ are left to the browser", async () => {
+  const current = fake.addTab({ active: true });
+  const document = await openPopup();
+
+  for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+    const event = press(document, "1", "Digit1", { [modifier]: true });
+    assert.equal(event.defaultPrevented, false, modifier);
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(fake.groupOf(current.id), null);
+});

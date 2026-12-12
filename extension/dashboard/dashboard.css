@@ -1,158 +1,744 @@
-:root {
-  --red: #ea4335;
-  --blue: #4285f4;
-  --yellow: #fbbc04;
-  --grey: #9aa0a6;
-  color-scheme: dark;
-}
+/* Tab Matrix dashboard: each quadrant opens behind a band in its tab-group
+   colour. The tokens live in theme.css. */
 
-* { box-sizing: border-box; }
+html,
+body {
+  height: 100%;
+}
 
 body {
-  margin: 0;
-  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  font-size: 13px;
-  background: #1e1f22;
-  color: #f1f1f1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
 }
 
-.page-header {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 16px 24px 8px;
-}
-
-h1 { font-size: 18px; margin: 0; }
-
-#status { color: #7ee787; }
-#status.error { color: #ff7b72; }
+/* ---- The matrix ------------------------------------------------------- */
 
 #board {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-areas:
-    "do schedule inbox"
-    "delegate eliminate inbox";
-  gap: 16px;
-  padding: 8px 24px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  min-height: 0;
+  padding: 20px 40px 0;
 }
 
-.column {
-  min-height: 200px;
-  border-radius: 10px;
-  background: #2b2d31;
-  border-top: 4px solid var(--grey);
-  overflow: hidden;
+#board.with-inbox {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(260px, 22rem);
 }
 
-.column[data-key="do"] { grid-area: do; border-top-color: var(--red); }
-.column[data-key="schedule"] { grid-area: schedule; border-top-color: var(--blue); }
-.column[data-key="delegate"] { grid-area: delegate; border-top-color: var(--yellow); }
-.column[data-key="eliminate"] { grid-area: eliminate; border-top-color: var(--grey); }
-.column[data-key="inbox"] { grid-area: inbox; border-top-color: #5f6368; }
+#board.with-inbox #inbox {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
 
-.column > header {
+#board[data-expanded] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#board[data-expanded].with-inbox {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 22rem);
+}
+
+#board[data-expanded].with-inbox #inbox {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.quadrant {
+  --c: var(--inbox);
+  --on-c: var(--on-inbox);
+  --tint: var(--hover);
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #3c4043;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 22px;
+  border: 1px solid var(--line);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.column h2 { font-size: 14px; margin: 0; }
-.sub { color: #a9adb3; font-size: 11px; }
-.count { margin-left: auto; font-weight: 700; }
+.quadrant[data-key="do"] {
+  --c: var(--do);
+  --on-c: var(--on-do);
+  --tint: var(--do-tint);
+}
+
+.quadrant[data-key="schedule"] {
+  --c: var(--schedule);
+  --on-c: var(--on-schedule);
+  --tint: var(--schedule-tint);
+}
+
+.quadrant[data-key="delegate"] {
+  --c: var(--delegate);
+  --on-c: var(--on-delegate);
+  --tint: var(--delegate-tint);
+}
+
+.quadrant[data-key="eliminate"] {
+  --c: var(--eliminate);
+  --on-c: var(--on-eliminate);
+  --tint: var(--eliminate-tint);
+}
+
+#inbox {
+  border-radius: var(--radius);
+}
+
+/* The band: the quadrant's divider, its key on a tab rising above it. */
+.band {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: -1px -1px 0;
+  padding: 0 10px 0 16px;
+  border-radius: 0 var(--radius) 0 0;
+  background: var(--c);
+  color: var(--on-c);
+}
+
+#inbox .band {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.key-tab {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 23px;
+  padding: 0 16px;
+  border-radius: 10px 10px 0 0;
+  background: var(--c);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.band .label {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.band .sub {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.band .count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 28px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--on-c);
+  color: var(--c);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.band .bulk {
+  order: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.band .expand {
+  order: 2;
+}
+
+.band button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+
+.band button:hover {
+  background: var(--band-wash);
+}
+
+.band button:focus-visible {
+  outline-color: currentColor;
+}
+
+.band button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.band button:disabled:hover {
+  background: transparent;
+}
+
+.band .expand {
+  padding: 0 6px;
+}
+
+.band .expand .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.band kbd {
+  border-color: currentColor;
+  border-bottom-width: 1px;
+  background: transparent;
+  color: inherit;
+}
+
+#close-eliminate,
+#confirm-close-no {
+  border-color: currentColor;
+}
+
+#confirm-close-yes {
+  border-color: var(--surface);
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+#confirm-close-yes:hover {
+  background: var(--hover);
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirm .question {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- Rows --------------------------------------------------------------- */
 
 .tabs {
-  list-style: none;
+  container-type: inline-size;
+  flex: 0 1 auto;
+  min-height: 0;
   margin: 0;
-  padding: 4px 0;
-  max-height: 60vh;
+  padding: 6px;
   overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--scroll) transparent;
+  scrollbar-width: thin;
+}
+
+.tabs::-webkit-scrollbar {
+  width: 10px;
+}
+
+.tabs::-webkit-scrollbar-thumb {
+  border: 3px solid var(--surface);
+  border-radius: 5px;
+  background: var(--scroll);
 }
 
 .tab {
+  --row: var(--surface);
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 12px;
-}
-
-.tab:hover { background: #33363b; }
-
-.title {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--row);
   cursor: pointer;
-  white-space: nowrap;
+  transition: background-color 150ms var(--ease);
+}
+
+.tab:hover {
+  --row: var(--hover);
+}
+
+/* The keyboard cursor: a full ring round the row it is on, shown while the
+   page has the keys. */
+body:not(.keys-asleep) .tab:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+body.keys-asleep .tab:not(:hover) .actions {
+  opacity: 0;
+}
+
+.tab.focus {
+  --row: var(--tint);
+  min-height: 52px;
+}
+
+.focus-mark {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--c);
+  color: var(--on-c);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab .title {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 4px 0;
   overflow: hidden;
+  border: 0;
+  background: none;
+  text-align: left;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.host { color: #8a8f98; font-size: 11px; }
+.tab .title:hover {
+  text-decoration: underline;
+}
 
-.window {
-  font-size: 10px;
+/* The row's ring already shows where the cursor is. */
+.tab .title:focus-visible {
+  outline: none;
+}
+
+.tab.focus .title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tab.focus .host {
+  color: var(--muted-on-tint);
+}
+
+.tab .host {
+  flex: 0 1000 auto;
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab .window {
+  flex: none;
   padding: 1px 6px;
-  border-radius: 999px;
-  background: #3c4043;
-  color: #c4c7c5;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
-.title:hover { text-decoration: underline; }
-button:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
+/* A row's actions show over its end where the pointer or the cursor is, so
+   they take no room from titles. They stay in the tab order, so Tab still
+   reaches them. */
+.actions {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 24px;
+  background: linear-gradient(to right, transparent, var(--row) 20px);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 150ms var(--ease);
+}
 
-.chips { display: flex; gap: 4px; }
+.tab:hover .actions,
+.tab:focus-within .actions {
+  opacity: 1;
+}
+
+.enter-hint {
+  display: none;
+}
+
+/* On the cursor's row the actions take their own room, so the title they
+   act on stays readable, and ↵ names the key that opens it. */
+body:not(.keys-asleep) .tab:focus-within .actions {
+  position: static;
+  padding-left: 0;
+  background: none;
+  transform: none;
+}
+
+body:not(.keys-asleep) .tab:focus-within .enter-hint {
+  display: inline-grid;
+  margin-right: 4px;
+}
+
+/* Narrow lists give titles the room: the host goes first, and the cursor's
+   actions wrap below its title. */
+@container (max-width: 440px) {
+  .tab .host {
+    display: none;
+  }
+
+  body:not(.keys-asleep) .tab:focus-within {
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+
+  body:not(.keys-asleep) .tab:focus-within .actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
+@media (hover: none) {
+  .tab {
+    padding-right: 186px;
+  }
+
+  .actions {
+    opacity: 1;
+  }
+}
+
+.chips {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
 
 .chip {
-  width: 20px;
-  height: 20px;
+  --chip: var(--c);
+  --on-chip: var(--on-c);
+  width: 26px;
+  height: 26px;
   padding: 0;
-  border: 1px solid #5f6368;
-  border-radius: 50%;
-  background: none;
-  color: #c4c7c5;
-  font: inherit;
-  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.chip[data-quadrant="do"]:hover, .chip[data-quadrant="do"][aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
-.chip[data-quadrant="schedule"]:hover, .chip[data-quadrant="schedule"][aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
-.chip[data-quadrant="delegate"]:hover, .chip[data-quadrant="delegate"][aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #111; }
-.chip[data-quadrant="eliminate"]:hover, .chip[data-quadrant="eliminate"][aria-pressed="true"] { background: var(--grey); border-color: var(--grey); color: #111; }
+.chip:hover {
+  border-color: var(--chip);
+  color: var(--ink);
+}
+
+.chip[data-quadrant="do"] {
+  --chip: var(--do);
+  --on-chip: var(--on-do);
+}
+
+.chip[data-quadrant="schedule"] {
+  --chip: var(--schedule);
+  --on-chip: var(--on-schedule);
+}
+
+.chip[data-quadrant="delegate"] {
+  --chip: var(--delegate);
+  --on-chip: var(--on-delegate);
+}
+
+.chip[data-quadrant="eliminate"] {
+  --chip: var(--eliminate);
+  --on-chip: var(--on-eliminate);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--chip);
+  background: var(--chip);
+  color: var(--on-chip);
+}
 
 .close {
-  padding: 0 4px;
-  border: none;
-  background: none;
-  color: #8a8f98;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover { color: #ff7b72; }
-
-.bulk { display: flex; align-items: center; gap: 6px; }
-.bulk button {
-  padding: 2px 8px;
-  border: 1px solid #5f6368;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
   background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 11px;
+  color: var(--muted);
   cursor: pointer;
 }
-.bulk button.danger { border-color: #ff7b72; color: #ff7b72; }
-.bulk button:disabled { opacity: 0.4; cursor: default; }
-.confirm { display: flex; align-items: center; gap: 6px; }
-.confirm[hidden] { display: none; }
+
+.close:hover {
+  background: var(--press);
+  color: var(--ink);
+}
+
+/* ---- Empty states ------------------------------------------------------- */
+
+.empty,
+.no-focus {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--muted);
+}
+
+.empty kbd {
+  margin: 0 2px;
+}
+
+.no-focus {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* ---- Key bar ------------------------------------------------------------ */
+
+.keybar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 64px;
+  padding: 12px 40px 16px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+}
+
+#keys-asleep {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--link);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+
+#keys-asleep:hover {
+  background: var(--hover);
+}
+
+body.keys-asleep .legend {
+  display: none;
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+#key-help-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#key-help-toggle:hover,
+#key-help-toggle[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+#status {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#status.error {
+  color: var(--danger);
+}
+
+#inbox-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+
+#inbox-toggle::after {
+  content: "I";
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#inbox-toggle:hover {
+  background: var(--hover);
+}
+
+#inbox-toggle[aria-expanded="true"] {
+  border-color: var(--press);
+  background: var(--press);
+}
+
+/* ---- Key list ----------------------------------------------------------- */
+
+#key-help {
+  position: fixed;
+  bottom: 68px;
+  left: 40px;
+  z-index: 1;
+  width: min(30rem, calc(100vw - 80px));
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  animation: rise 180ms var(--ease);
+}
+
+#key-help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: center;
+  margin: 0;
+}
+
+#key-help dt {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#key-help dd {
+  margin: 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- Narrow windows: one column, scrolling ------------------------------ */
+
+@media (max-width: 760px) {
+  body {
+    display: block;
+    height: auto;
+    overflow: auto;
+  }
+
+  #board,
+  #board.with-inbox,
+  #board[data-expanded],
+  #board[data-expanded].with-inbox {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: minmax(220px, auto);
+    padding: 8px 16px 0;
+  }
+
+  #board.with-inbox #inbox,
+  #board[data-expanded].with-inbox #inbox {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .legend {
+    display: none;
+  }
+
+  /* The subtitle takes its own line under the name rather than squeezing it. */
+  .band {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 8px;
+  }
+
+  .band .sub {
+    order: 3;
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
+  .keybar {
+    padding: 12px 16px 16px;
+  }
+
+  #key-help {
+    left: 16px;
+    width: calc(100vw - 32px);
+  }
+}

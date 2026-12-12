@@ -1,121 +1,242 @@
-:root {
-  --red: #ea4335;
-  --blue: #4285f4;
-  --yellow: #fbbc04;
-  --grey: #9aa0a6;
-  color-scheme: dark;
-}
-
-* { box-sizing: border-box; }
+/* Tab Matrix popup: the four quadrants as small dividers, each opening with a
+   band in its tab-group colour. The tokens live in theme.css. */
 
 body {
-  width: 300px;
-  margin: 0;
-  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  background: #1e1f22;
-  color: #f1f1f1;
+  width: 320px;
 }
 
-header {
-  padding: 10px 12px 6px;
-  font-size: 12px;
-  color: #a9adb3;
-  border-bottom: 1px solid #333;
-  white-space: nowrap;
+#current-tab-title {
+  padding: 14px 16px 6px;
   overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 10px;
+  gap: 28px 10px;
+  padding: 26px 12px 12px;
 }
 
 .quadrant {
+  --c: var(--do);
+  --on-c: var(--on-do);
+  --tint: var(--do-tint);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 10px 10px 8px;
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
+  padding: 0 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 0 10px 10px 10px;
+  background: var(--surface);
   text-align: left;
-  transition: transform 0.08s ease;
+  cursor: pointer;
+  transition:
+    border-color 150ms var(--ease),
+    box-shadow 150ms var(--ease);
 }
 
-.quadrant:hover { transform: scale(1.03); }
-.quadrant:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
-.quadrant.current { box-shadow: 0 0 0 3px #1e1f22, 0 0 0 5px #f1f1f1; }
-.quadrant.current .label::after { content: " ✓"; }
-.quadrant:active { transform: scale(0.98); }
+.quadrant[data-key="schedule"] {
+  --c: var(--schedule);
+  --on-c: var(--on-schedule);
+  --tint: var(--schedule-tint);
+}
 
-.quadrant[data-key="do"] { background: var(--red); color: #fff; }
-.quadrant[data-key="schedule"] { background: var(--blue); color: #fff; }
-.quadrant[data-key="delegate"] { background: var(--yellow); color: #111; }
-.quadrant[data-key="eliminate"] { background: var(--grey); color: #111; }
+.quadrant[data-key="delegate"] {
+  --c: var(--delegate);
+  --on-c: var(--on-delegate);
+  --tint: var(--delegate-tint);
+}
 
-.label { font-size: 14px; font-weight: 600; }
-.shortcut { font-size: 10px; opacity: 0.75; }
-.shortcut:empty { display: none; }
-.sub { font-size: 10.5px; opacity: 0.85; }
+.quadrant[data-key="eliminate"] {
+  --c: var(--eliminate);
+  --on-c: var(--on-eliminate);
+  --tint: var(--eliminate-tint);
+}
 
-.count {
+.quadrant:hover {
+  border-color: var(--c);
+  box-shadow: var(--shadow);
+}
+
+/* The quadrant the current tab is in; choosing it again takes the tab out. */
+.quadrant.current {
+  border-color: var(--c);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+
+/* The quadrant's key, on a tab rising above its band. */
+.quadrant .key-tab {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  font-size: 11px;
+  bottom: calc(100% - 1px);
+  left: -1px;
+  min-width: 36px;
+  height: 19px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: var(--c);
+  color: var(--on-c);
+  font-size: 12px;
   font-weight: 700;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 999px;
-  padding: 1px 7px;
+  line-height: 19px;
+  text-align: center;
+}
+
+.quadrant .label {
+  align-self: stretch;
+  margin: -1px -1px 0;
+  border-radius: 0 9px 0 0;
+  min-height: 34px;
+  padding: 0 44px 0 10px;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--on-c);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 34px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quadrant.current::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 18px;
+  height: 18px;
+  background: var(--ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.quadrant .count {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--on-c);
+  color: var(--c);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quadrant .sub {
+  padding: 8px 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quadrant.current .sub,
+.quadrant.current .shortcut {
+  color: var(--muted-on-tint);
+}
+
+.shortcut {
+  display: inline-grid;
+  place-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.shortcut:empty {
+  display: none;
+}
+
+.quadrant .shortcut {
+  margin: 6px 10px 0;
 }
 
 #remove {
-  display: block;
-  width: calc(100% - 20px);
-  margin: 0 10px 4px;
-  padding: 7px;
-  border: 1px solid #44474d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% - 24px);
+  height: 36px;
+  margin: 0 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: transparent;
-  color: #f1f1f1;
-  font-family: inherit;
-  font-size: 12px;
+  background: var(--surface);
   cursor: pointer;
+  transition: background-color 150ms var(--ease);
 }
 
-#remove:hover:not(:disabled) { background: #2b2d31; }
-#remove:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
-#remove:disabled { opacity: 0.4; cursor: default; }
+.remove-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#remove:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+#remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 6px 12px 10px;
-  font-size: 10.5px;
-  color: #8a8f98;
+  min-height: 48px;
+  padding: 6px 8px 8px 16px;
+  font-size: 12px;
 }
 
-#status { color: #7ee787; min-height: 1em; }
-#status.error { color: #ff7b72; }
+#status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-nav { display: flex; gap: 12px; }
+#status.error {
+  color: var(--danger);
+}
+
+nav {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
 
 .link {
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
   background: none;
-  padding: 0;
-  color: #8ab4f8;
-  font: inherit;
+  color: var(--link);
+  font-weight: 500;
   cursor: pointer;
 }
 
-.link:hover { text-decoration: underline; }
-.link:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
+.link:hover {
+  background: var(--hover);
+}

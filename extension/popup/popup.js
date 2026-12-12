@@ -18,11 +18,18 @@ function span(className, text) {
   return element;
 }
 
-const quadrantButtons = Object.values(QUADRANTS).map((quadrant) => {
+const quadrantButtons = Object.values(QUADRANTS).map((quadrant, index) => {
   const button = document.createElement("button");
   button.className = "quadrant";
   button.dataset.key = quadrant.key;
-  button.append(span("label", ""), span("sub", quadrant.subtitle), span("count", "0"), span("shortcut", ""));
+  button.setAttribute("aria-keyshortcuts", String(index + 1));
+  button.append(
+    span("key-tab", String(index + 1)),
+    span("label", ""),
+    span("sub", quadrant.subtitle),
+    span("count", "0"),
+    span("shortcut", "")
+  );
   document.getElementById("grid").append(button);
   return button;
 });
@@ -101,6 +108,20 @@ async function openDashboard() {
 }
 
 document.getElementById("dashboard").addEventListener("click", openDashboard);
+
+// While the popup is open, 1–4 choose a quadrant and 0 takes the tab out, as
+// on the dashboard. Keys held with Ctrl, Alt or ⌘ belong to the browser.
+const BUTTON_BY_DIGIT = Object.fromEntries([
+  ...quadrantButtons.map((button, index) => [`Digit${index + 1}`, button]),
+  ["Digit0", removeButton]
+]);
+
+document.addEventListener("keydown", (event) => {
+  const button = BUTTON_BY_DIGIT[event.code];
+  if (!button || event.ctrlKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+  button.click();
+});
 
 document.getElementById("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 

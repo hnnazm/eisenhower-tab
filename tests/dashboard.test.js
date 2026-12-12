@@ -105,10 +105,38 @@ test("clicking a tab's title switches to it", async () => {
   const target = fake.addTab({ windowId: 2, title: "Spec" });
   const document = await openDashboard();
 
-  row(document, target.id).querySelector(".title").click();
-  await until(() => fake.focusedWindow() === 2, "the tab's window to focus");
+  const dashboard = dashboardTab;
 
+  row(document, target.id).querySelector(".title").click();
+  await until(() => !fake.hasTab(dashboard.id), "the dashboard to close");
+
+  assert.equal(fake.focusedWindow(), 2);
   assert.ok(fake.tab(target.id).active);
+});
+
+test("clicking anywhere on a row opens its tab", async () => {
+  fake.addTab({ windowId: 2, active: true });
+  const target = fake.addTab({ windowId: 2, title: "Spec" });
+  const document = await openDashboard();
+
+  const dashboard = dashboardTab;
+
+  row(document, target.id).click();
+  await until(() => !fake.hasTab(dashboard.id), "the dashboard to close");
+
+  assert.equal(fake.focusedWindow(), 2);
+  assert.ok(fake.tab(target.id).active);
+});
+
+test("clicking a row's chip or close button doesn't also open the tab", async () => {
+  fake.addTab({ windowId: 2, active: true });
+  const target = fake.addTab({ windowId: 2, title: "Spec" });
+  const document = await openDashboard();
+
+  chip(document, target.id, "do").click();
+  await until(() => document.getElementById("status").textContent !== "", "a status message");
+
+  assert.equal(fake.tab(target.id).active, false);
 });
 
 function chip(document, tabId, quadrantKey) {
@@ -323,4 +351,448 @@ test("a failed refresh shows an error and later refreshes still work", async () 
 
   fake.addTab({ title: "Second" });
   await until(() => shownTitles(document, "inbox").length === 2, "both tabs to show");
+});
+
+function focusedTitles(document) {
+  return [...document.querySelectorAll("li.tab.focus .title")].map((title) => title.textContent);
+}
+
+test("the first Do Now tab is marked as the focus", async () => {
+  const plan = fake.addTab({ title: "Plan" });
+  const first = fake.addTab({ title: "Board deck" });
+  const second = fake.addTab({ title: "Invoice" });
+  fake.addGroup({ tabIds: [plan.id], title: "📅 Schedule", color: "blue" });
+  fake.addGroup({ tabIds: [first.id, second.id], title: "🔥 Do Now", color: "red" });
+
+  const document = await openDashboard();
+
+  assert.deepEqual(focusedTitles(document), ["Board deck"]);
+  const labels = [...document.querySelectorAll(".focus-mark")].map((mark) => mark.closest("li.tab").querySelector(".title").textContent);
+  assert.deepEqual(labels, ["Board deck"], "the focus is labelled in words, not only by colour");
+});
+
+test("the first Schedule tab is the focus when Do Now is empty", async () => {
+  const later = fake.addTab({ title: "Upgrade plan" });
+  const handOff = fake.addTab({ title: "Expenses" });
+  fake.addGroup({ tabIds: [handOff.id], title: "👥 Delegate", color: "yellow" });
+  fake.addGroup({ tabIds: [later.id], title: "📅 Schedule", color: "blue" });
+
+  const document = await openDashboard();
+
+  assert.deepEqual(focusedTitles(document), ["Upgrade plan"]);
+});
+
+test("with Do Now and Schedule empty, the page asks you to sort the Inbox", async () => {
+  fake.addTab({ title: "Article" });
+  fake.addTab({ title: "Weather" });
+  const spam = fake.addTab({ title: "Deals" });
+  fake.addGroup({ tabIds: [spam.id], title: "🗑️ Eliminate", color: "grey" });
+
+  const document = await openDashboard();
+
+  assert.deepEqual(focusedTitles(document), []);
+  const message = document.getElementById("no-focus");
+  assert.equal(message.textContent, "Nothing to focus on yet. Sort the 2 tabs in your Inbox: press I to open it.");
+  assert.equal(message.querySelector("kbd")?.textContent, "I");
+  assert.equal(emptyHint(document, "do"), null, "one message in Do Now, not two");
+
+  press(document, "i");
+  assert.equal(message.textContent, "Nothing to focus on yet. Sort the 2 tabs in your Inbox.");
+});
+
+test("with nothing to focus on or sort, the page says so", async () => {
+  const spam = fake.addTab({ title: "Deals" });
+  fake.addGroup({ tabIds: [spam.id], title: "🗑️ Eliminate", color: "grey" });
+
+  const document = await openDashboard();
+
+  assert.equal(document.getElementById("no-focus").textContent, "Nothing to focus on, and nothing left to sort.");
+});
+
+function cursorTitle(document) {
+  return document.activeElement?.closest("li.tab")?.querySelector(".title").textContent ?? null;
+}
+
+test("the keyboard cursor starts on the focus tab", async () => {
+  fake.addTab({ title: "Article" });
+  const deck = fake.addTab({ title: "Board deck" });
+  fake.addGroup({ tabIds: [deck.id], title: "🔥 Do Now", color: "red" });
+
+  const document = await openDashboard();
+
+  assert.equal(cursorTitle(document), "Board deck");
+});
+
+function press(document, key, options = {}) {
+  const target = document.activeElement ?? document.body;
+  target.dispatchEvent(new document.defaultView.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+}
+
+// One tab in each of the first three quadrants, in matrix order.
+function fileOneTabEach() {
+  const tabs = ["Deck", "Plan", "Expenses"].map((title) => fake.addTab({ title }));
+  fake.addGroup({ tabIds: [tabs[0].id], title: "🔥 Do Now", color: "red" });
+  fake.addGroup({ tabIds: [tabs[1].id], title: "📅 Schedule", color: "blue" });
+  fake.addGroup({ tabIds: [tabs[2].id], title: "👥 Delegate", color: "yellow" });
+  return tabs;
+}
+
+test("J and K move the cursor through the tabs, across quadrants", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Plan");
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Expenses");
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Expenses");
+  press(document, "k");
+  assert.equal(cursorTitle(document), "Plan");
+});
+
+test("Enter opens the tab under the cursor", async () => {
+  fake.addTab({ windowId: 2, active: true });
+  const [, plan] = fileOneTabEach();
+  fake.moveTabToWindow(plan.id, 2);
+  fake.addGroup({ tabIds: [plan.id], title: "📅 Schedule", color: "blue" });
+  const document = await openDashboard();
+  await until(() => cursorTitle(document) === "Deck", "the cursor on the focus tab");
+
+  const dashboard = dashboardTab;
+  press(document, "j");
+  press(document, "Enter");
+
+  await until(() => !fake.hasTab(dashboard.id), "the dashboard to close");
+  assert.equal(fake.focusedWindow(), 2);
+  assert.ok(fake.tab(plan.id).active);
+});
+
+test("Enter on any other button is left to that button", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const chip = document.querySelector("li.tab button.chip");
+  chip.focus();
+
+  const event = new document.defaultView.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  chip.dispatchEvent(event);
+
+  assert.equal(event.defaultPrevented, false);
+});
+
+function pressDigit(document, digit, options = {}) {
+  press(document, options.shiftKey ? "!@#$".charAt(digit - 1) || String(digit) : String(digit), { code: `Digit${digit}`, ...options });
+}
+
+test("a number key files the tab under the cursor", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+
+  pressDigit(document, 2);
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Moved to 📅 Schedule");
+  assert.equal(fake.groupOf(deck.id).title, "📅 Schedule");
+});
+
+test("number keys do nothing without a tab under the cursor", async () => {
+  const document = await openDashboard();
+
+  pressDigit(document, 1);
+  await settle();
+
+  assert.equal(document.getElementById("status").textContent, "");
+});
+
+test("the cursor stays on its tab after the board redraws", async () => {
+  const [, , expenses] = fileOneTabEach();
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "j");
+
+  pressDigit(document, 4);
+  await until(() => fake.groupOf(expenses.id)?.title === "🗑️ Eliminate", "the tab to move");
+  await until(() => document.getElementById("status").textContent !== "", "the redraw");
+
+  assert.equal(cursorTitle(document), "Expenses");
+});
+
+test("0 takes the tab under the cursor back to the Inbox", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+
+  pressDigit(document, 0);
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Removed from 🔥 Do Now");
+  assert.equal(fake.groupOf(deck.id), null);
+});
+
+test("0 on an Inbox tab says it's already there", async () => {
+  fake.addTab({ title: "Unsorted" });
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+  press(document, "i");
+  press(document, "j");
+
+  pressDigit(document, 0);
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Already in the Inbox");
+});
+
+test("X closes the tab under the cursor", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+
+  press(document, "x");
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Closed “Deck”");
+  assert.equal(fake.hasTab(deck.id), false);
+});
+
+test("after closing a tab, the cursor moves to the next one", async () => {
+  fileOneTabEach();
+  const spam = ["Ad", "Spam"].map((title) => fake.addTab({ title }));
+  fake.addGroup({ tabIds: spam.map((tab) => tab.id), title: "🗑️ Eliminate", color: "grey" });
+  const document = await openDashboard();
+  for (let i = 0; i < 3; i++) press(document, "j");
+  assert.equal(cursorTitle(document), "Ad");
+
+  press(document, "x");
+  await until(() => !fake.hasTab(spam[0].id) && cursorTitle(document) !== "Ad", "the redraw");
+
+  assert.equal(cursorTitle(document), "Spam");
+});
+
+test("keys with Ctrl, Alt or ⌘ are left to the browser", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+
+  for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+    const event = new document.defaultView.KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true, [modifier]: true });
+    document.activeElement.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false, modifier);
+  }
+  assert.equal(cursorTitle(document), "Deck");
+});
+
+function visibleQuadrants(document) {
+  return ["do", "schedule", "delegate", "eliminate"].filter((key) => !section(document, key).hidden);
+}
+
+test("⇧ and a number expand that quadrant to the full page, and Esc restores the matrix", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+
+  pressDigit(document, 2, { shiftKey: true });
+  assert.deepEqual(visibleQuadrants(document), ["schedule"]);
+  assert.equal(document.getElementById("board").dataset.expanded, "schedule");
+  assert.equal(cursorTitle(document), "Plan");
+
+  press(document, "Escape");
+  assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
+  await settle();
+  assert.equal(fake.groupOf(deck.id).title, "🔥 Do Now");
+});
+
+test("a quadrant's expand button opens it to the full page and back", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const expand = section(document, "delegate").querySelector("button.expand");
+  assert.equal(expand.getAttribute("aria-expanded"), "false");
+
+  expand.click();
+  assert.deepEqual(visibleQuadrants(document), ["delegate"]);
+  assert.equal(expand.getAttribute("aria-expanded"), "true");
+
+  expand.click();
+  assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
+  assert.equal(expand.getAttribute("aria-expanded"), "false");
+});
+
+test("the Inbox is hidden until you ask for it", async () => {
+  fake.addTab({ title: "Article" });
+  fake.addTab({ title: "Weather" });
+  const document = await openDashboard();
+  const inbox = section(document, "inbox");
+  const toggle = document.getElementById("inbox-toggle");
+  assert.equal(inbox.hidden, true);
+  assert.equal(toggle.textContent, "Inbox · 2 to sort");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+
+  press(document, "i");
+  assert.equal(inbox.hidden, false);
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+
+  toggle.click();
+  assert.equal(inbox.hidden, true);
+});
+
+test("with a quadrant expanded, J reaches the open Inbox", async () => {
+  fileOneTabEach();
+  fake.addTab({ title: "Unsorted" });
+  const document = await openDashboard();
+  press(document, "i");
+  pressDigit(document, 1, { shiftKey: true });
+
+  press(document, "j");
+
+  assert.equal(cursorTitle(document), "Unsorted");
+});
+
+test("? lists every key, and Esc hides the list", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const help = document.getElementById("key-help");
+  assert.equal(help.hidden, true);
+
+  press(document, "?");
+  assert.equal(help.hidden, false);
+  const keys = [...help.querySelectorAll("dt")].map((dt) => dt.textContent);
+  assert.deepEqual(keys, ["J K", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
+
+  pressDigit(document, 3, { shiftKey: true });
+  press(document, "Escape");
+  assert.equal(help.hidden, true);
+  assert.deepEqual(visibleQuadrants(document), ["delegate"]);
+  press(document, "Escape");
+  assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
+
+  document.getElementById("key-help-toggle").click();
+  assert.equal(help.hidden, false);
+});
+
+function emptyHint(document, key) {
+  const hint = section(document, key).querySelector(".empty");
+  return hint && !hint.hidden ? hint.textContent : null;
+}
+
+test("an empty quadrant says which key files a tab there", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+
+  assert.equal(emptyHint(document, "do"), null);
+  assert.equal(emptyHint(document, "eliminate"), "Nothing here. Press 4 on a tab to file it here.");
+
+  await fake.chrome.tabs.ungroup(deck.id);
+  await until(() => emptyHint(document, "do") !== null, "Do Now to empty");
+  assert.equal(emptyHint(document, "do"), "Nothing here. Press 1 on a tab to file it here.");
+});
+
+test("an empty Inbox says there is nothing to sort", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+
+  assert.equal(emptyHint(document, "inbox"), "Nothing to sort.");
+});
+
+test("while the page doesn't have focus, the key bar offers a button that brings the keys in", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const view = document.defaultView;
+  const wake = document.getElementById("keys-asleep");
+  assert.equal(wake.hidden, true);
+
+  view.dispatchEvent(new view.FocusEvent("blur"));
+  assert.equal(wake.hidden, false);
+  assert.equal(wake.tagName, "BUTTON");
+  assert.equal(wake.textContent, "Use the keys here");
+  assert.ok(document.body.classList.contains("keys-asleep"));
+
+  view.dispatchEvent(new view.FocusEvent("focus"));
+  assert.equal(wake.hidden, true);
+  assert.ok(!document.body.classList.contains("keys-asleep"));
+});
+
+test("with no cursor, J and K bring it back to its tab instead of starting over", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Expenses");
+
+  document.activeElement.blur();
+  press(document, "j");
+
+  assert.equal(cursorTitle(document), "Expenses");
+});
+
+test("opening a tab closes the dashboard", async () => {
+  const target = fake.addTab({ windowId: 2, title: "Spec" });
+  const document = await openDashboard();
+  const dashboard = dashboardTab;
+
+  row(document, target.id).click();
+  await until(() => !fake.hasTab(dashboard.id), "the dashboard to close");
+
+  assert.ok(fake.tab(target.id).active);
+  assert.equal(fake.focusedWindow(), 2);
+});
+
+test("when switching fails, the dashboard stays open and says why", async () => {
+  const target = fake.addTab({ title: "Spec" });
+  fake.addGroup({ tabIds: [target.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  const dashboard = dashboardTab;
+  fake.failNext("tabs.update", new Error("Tabs cannot be edited right now (user may be dragging a tab)."));
+
+  press(document, "Enter");
+  await until(() => document.getElementById("status").textContent !== "", "a status message");
+
+  assert.equal(document.getElementById("status").textContent, "Tabs cannot be edited right now (user may be dragging a tab).");
+  assert.ok(fake.hasTab(dashboard.id));
+  assert.equal(fake.tab(target.id).active, false);
+});
+
+test("on first run, the empty quadrants don't ask for a key press with no tab in sight", async () => {
+  fake.addTab({ title: "Article" });
+  const document = await openDashboard();
+
+  assert.equal(emptyHint(document, "schedule"), "Nothing here yet.");
+
+  press(document, "i");
+  assert.equal(emptyHint(document, "schedule"), "Nothing here. Press 2 on a tab to file it here.");
+});
+
+test("the wake button puts the cursor back on its tab, without opening anything", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const dashboard = dashboardTab;
+  press(document, "j");
+  document.activeElement.blur();
+  const view = document.defaultView;
+  view.dispatchEvent(new view.FocusEvent("blur"));
+
+  document.getElementById("keys-asleep").click();
+
+  assert.equal(cursorTitle(document), "Plan");
+  await settle();
+  assert.ok(fake.hasTab(dashboard.id));
+});
+
+test("opening the Inbox with no cursor puts the cursor on its first tab", async () => {
+  fake.addTab({ title: "Article" });
+  fake.addTab({ title: "Weather" });
+  const document = await openDashboard();
+  assert.equal(cursorTitle(document), null);
+
+  press(document, "i");
+
+  assert.equal(cursorTitle(document), "Article");
+});
+
+test("opening the Inbox leaves a cursor that's already on a tab where it is", async () => {
+  fileOneTabEach();
+  fake.addTab({ title: "Article" });
+  const document = await openDashboard();
+  assert.equal(cursorTitle(document), "Deck");
+
+  press(document, "i");
+
+  assert.equal(cursorTitle(document), "Deck");
 });

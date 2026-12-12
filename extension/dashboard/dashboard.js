@@ -1,10 +1,11 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
-import { listTabsByQuadrant, toggleTabQuadrant } from "../quadrants.js";
+import { listTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../quadrants.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
+const QUADRANT_KEYS = Object.keys(QUADRANTS);
 
-const statusElement = document.getElementById("status");
+// ---- DOM helpers --------------------------------------------------------
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -20,17 +21,72 @@ function button(className, text, id) {
   return node;
 }
 
-const sections = new Map(
-  [...Object.keys(QUADRANTS), INBOX.key].map((key) => {
-    const section = element("section", "column");
-    section.dataset.key = key;
-    const header = element("header");
-    header.append(element("h2", "label"), element("span", "sub"), element("span", "count"));
-    section.append(header, element("ul", "tabs"));
-    document.getElementById("board").append(section);
-    return [key, section];
-  })
-);
+function kbd(text) {
+  return element("kbd", "", text);
+}
+
+const ICON_PATHS = {
+  close: ["M6 6l12 12", "M18 6L6 18"],
+  expand: ["M14 4h6v6", "M10 20H4v-6", "M20 4l-6 6", "M4 20l6-6"],
+  collapse: ["M4 14h6v6", "M20 10h-6V4", "M14 10l6-6", "M10 14l-6 6"]
+};
+
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("icon");
+  for (const d of ICON_PATHS[name]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+// ---- Page structure -----------------------------------------------------
+
+const board = document.getElementById("board");
+const statusElement = document.getElementById("status");
+const inboxToggle = document.getElementById("inbox-toggle");
+const keyHelp = document.getElementById("key-help");
+const keyHelpToggle = document.getElementById("key-help-toggle");
+
+// Each section opens with a band in its group colour. A quadrant's band rises
+// into a tab carrying its shortcut key, and holds a button that opens the
+// quadrant to the full page and back.
+function section(key) {
+  const node = element("section", "quadrant");
+  node.dataset.key = key;
+  const band = element("header", "band");
+  band.append(element("h2", "label"), element("span", "sub"), element("span", "count"));
+  const index = QUADRANT_KEYS.indexOf(key);
+  if (index >= 0) {
+    band.prepend(element("span", "key-tab", String(index + 1)));
+    const expand = button("expand");
+    expand.setAttribute("aria-expanded", "false");
+    expand.setAttribute("aria-keyshortcuts", `Shift+${index + 1}`);
+    expand.append(icon("expand"), kbd(`⇧${index + 1}`));
+    expand.addEventListener("click", () => expandQuadrant(expand.getAttribute("aria-expanded") === "true" ? null : key));
+    band.append(expand);
+  }
+  node.append(band, element("ul", "tabs"), element("p", "empty", index < 0 ? "Nothing to sort." : ""));
+  board.append(node);
+  return node;
+}
+
+const sections = new Map([...QUADRANT_KEYS, INBOX.key].map((key) => [key, section(key)]));
+
+// The Inbox stays out of the way until asked for, with I or its toggle.
+const inboxSection = sections.get(INBOX.key);
+inboxSection.id = "inbox";
+inboxSection.hidden = true;
+
+// Shown in Do Now when nothing is urgent or scheduled, so a new tab still says
+// what to do next.
+const noFocus = element("p", "no-focus");
+noFocus.id = "no-focus";
+sections.get("do").append(noFocus);
 
 // "Close all" for Eliminate asks inside the page before closing anything.
 function closeAllControls() {
@@ -47,9 +103,11 @@ function closeAllControls() {
   return controls;
 }
 
-sections.get("eliminate").querySelector("header").append(closeAllControls());
+sections.get("eliminate").querySelector(".band").append(closeAllControls());
 const closeAllButton = document.getElementById("close-eliminate");
 const confirmation = document.getElementById("confirm-close");
+
+// ---- Rendering ----------------------------------------------------------
 
 function hostOf(url) {
   try {
@@ -59,6 +117,10 @@ function hostOf(url) {
   }
 }
 
+function tabCount(count) {
+  return `${count} ${count === 1 ? "tab" : "tabs"}`;
+}
+
 // Windows are numbered 1, 2, … in a stable order; with a single window there
 // is nothing to tell apart, so rows carry no window badge.
 function windowNumbers(tabs) {
@@ -66,8 +128,8 @@ function windowNumbers(tabs) {
   return windowIds.length > 1 ? new Map(windowIds.map((id, index) => [id, index + 1])) : new Map();
 }
 
-// One numbered chip per quadrant, matching the Alt+Shift+1..4 defaults. The
-// tab's current quadrant is pressed; clicking it takes the tab out.
+// One numbered chip per quadrant, matching the 1–4 keys. The tab's current
+// quadrant is pressed; clicking it takes the tab out.
 function quadrantChips(quadrants, currentKey) {
   const chips = element("span", "chips");
   Object.values(quadrants).forEach((quadrant, index) => {
@@ -81,15 +143,26 @@ function quadrantChips(quadrants, currentKey) {
   return chips;
 }
 
-function tabRow(tab, quadrants, currentKey, windowNumber) {
+function tabRow(tab, quadrants, currentKey, { windowNumber, isFocus }) {
   const row = element("li", "tab");
   row.dataset.tabId = String(tab.id);
+  if (isFocus) {
+    row.classList.add("focus");
+    row.append(element("span", "focus-mark", "Focus"));
+  }
   row.append(button("title", tab.title), element("span", "host", hostOf(tab.url)));
   if (windowNumber) row.append(element("span", "window", `Window ${windowNumber}`));
-  const close = button("close", "×");
+  const close = button("close");
   close.title = "Close tab";
   close.setAttribute("aria-label", "Close tab");
-  row.append(quadrantChips(quadrants, currentKey), close);
+  close.append(icon("close"));
+  // On the cursor's row, ↵ shows which key opens the tab.
+  const enter = kbd("↵");
+  enter.className = "enter-hint";
+  enter.setAttribute("aria-hidden", "true");
+  const actions = element("span", "actions");
+  actions.append(enter, quadrantChips(quadrants, currentKey), close);
+  row.append(actions);
   return row;
 }
 
@@ -102,28 +175,89 @@ async function listOtherTabs() {
   );
 }
 
+// The tabs waiting in the Inbox and filed in quadrants at the last render, for
+// the messages shown when there is nothing else to show.
+let unsortedCount = 0;
+let filedCount = 0;
+
+// What an empty quadrant says: the key that files a tab there, unless no tab
+// is on screen to press it on.
+function showEmptyHints() {
+  const noTabInSight = filedCount === 0 && inboxSection.hidden;
+  QUADRANT_KEYS.forEach((key, index) => {
+    const hint = sections.get(key).querySelector(".empty");
+    if (noTabInSight) hint.textContent = "Nothing here yet.";
+    else hint.replaceChildren("Nothing here. Press ", kbd(String(index + 1)), " on a tab to file it here.");
+  });
+}
+
+// Says what to do when nothing is in focus, naming the Inbox's key while the
+// Inbox is out of sight.
+function showNoFocusMessage() {
+  if (unsortedCount === 0) {
+    noFocus.textContent = "Nothing to focus on, and nothing left to sort.";
+    return;
+  }
+  const sort = `Nothing to focus on yet. Sort the ${tabCount(unsortedCount)} in your Inbox`;
+  if (inboxSection.hidden) noFocus.replaceChildren(`${sort}: press `, kbd("I"), " to open it.");
+  else noFocus.textContent = `${sort}.`;
+}
+
 // The tabs shown by the last render, by id, for the row buttons to act on.
 let shownTabs = new Map();
 let shownEliminateCount = 0;
+// The tab last under the keyboard cursor and its position, kept across redraws.
+let cursorTabId;
+let cursorIndex;
 
-// Redraws every column from the tab groups.
+// Redraws every section from the tab groups. The focus tab is the first in Do
+// Now, else the first in Schedule.
 async function render() {
   const quadrants = await loadQuadrants();
   const listed = await listOtherTabs();
   const columns = { ...quadrants, [INBOX.key]: INBOX };
+  const focus = listed.do[0] ?? listed.schedule[0];
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
   shownTabs = new Map(Object.values(listed).flat().map((tab) => [tab.id, tab]));
   shownEliminateCount = listed.eliminate.length;
   closeAllButton.disabled = shownEliminateCount === 0;
-  for (const [key, section] of sections) {
+  for (const [key, node] of sections) {
     const tabs = listed[key];
-    section.querySelector(".label").textContent = columns[key].title;
-    section.querySelector(".sub").textContent = columns[key].subtitle;
-    section.querySelector(".count").textContent = String(tabs.length);
-    section
-      .querySelector(".tabs")
-      .replaceChildren(...tabs.map((tab) => tabRow(tab, quadrants, key, windowNumberOf.get(tab.windowId))));
+    node.querySelector(".label").textContent = columns[key].title;
+    node.querySelector(".sub").textContent = columns[key].subtitle;
+    node.querySelector(".count").textContent = String(tabs.length);
+    node.querySelector(".expand")?.setAttribute("aria-label", `Expand ${columns[key].title}`);
+    // Do Now says what to do instead when there is nothing to focus on at all.
+    node.querySelector(".empty").hidden = tabs.length > 0 || (key === "do" && !focus);
+    node.querySelector(".tabs").replaceChildren(
+      ...tabs.map((tab) =>
+        tabRow(tab, quadrants, key, { windowNumber: windowNumberOf.get(tab.windowId), isFocus: tab === focus })
+      )
+    );
   }
+  inboxToggle.textContent = `Inbox · ${listed.inbox.length} to sort`;
+  unsortedCount = listed.inbox.length;
+  filedCount = QUADRANT_KEYS.reduce((sum, key) => sum + listed[key].length, 0);
+  showEmptyHints();
+  noFocus.hidden = Boolean(focus);
+  showNoFocusMessage();
+  restoreCursor();
+}
+
+function rowOf(tabId) {
+  return board.querySelector(`li.tab[data-tab-id="${tabId}"]`);
+}
+
+// Redrawing replaces the rows, which drops keyboard focus. Put the cursor back
+// on its tab; when that tab is gone, on the row now in its place; and before
+// the cursor has moved at all, on the focus tab.
+function restoreCursor() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const rows = visibleRows();
+  const row =
+    rowOf(cursorTabId) ??
+    (cursorIndex === undefined ? board.querySelector("li.tab.focus") : rows[Math.min(cursorIndex, rows.length - 1)]);
+  row?.querySelector(".title").focus();
 }
 
 // Renders run one at a time, so a slow one can't overwrite a newer one; a
@@ -155,6 +289,8 @@ function refresh() {
   scheduleRender().catch((error) => showStatus(error.message, { isError: true }));
 }
 
+// ---- Actions ------------------------------------------------------------
+
 // Runs a change, then redraws and reports it. Chrome rejects changes it can't
 // make right now (e.g. mid tab-drag); say so.
 async function act(change) {
@@ -167,34 +303,54 @@ async function act(change) {
   }
 }
 
-document.getElementById("board").addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  const tab = shownTabs.get(Number(button?.closest("li.tab")?.dataset.tabId));
+// Files the tab in the quadrant, or takes it out when it is already there.
+function fileTab(tab, key) {
+  act(async () => {
+    const result = await toggleTabQuadrant(tab.id, key);
+    const { title } = (await loadQuadrants())[key];
+    return result === "removed" ? `Removed from ${title}` : `Moved to ${title}`;
+  });
+}
+
+function unfileTab(tab) {
+  act(async () => {
+    const key = await removeTabFromQuadrant(tab.id);
+    return key ? `Removed from ${(await loadQuadrants())[key].title}` : "Already in the Inbox";
+  });
+}
+
+// Switches to the tab, then closes this page: the dashboard is done once the
+// user has picked where to go. A switch Chrome refuses leaves it open to say why.
+async function openTab(tab) {
+  try {
+    await focusTab(tab);
+    const self = await chrome.tabs.getCurrent();
+    if (self) await chrome.tabs.remove(self.id);
+  } catch (error) {
+    showStatus(error.message, { isError: true });
+  }
+}
+
+function closeTab(tab) {
+  act(async () => {
+    await chrome.tabs.remove(tab.id);
+    return `Closed “${tab.title}”`;
+  });
+}
+
+// A click on a row opens its tab, except on the row's own action buttons.
+board.addEventListener("click", (event) => {
+  const tab = shownTabs.get(Number(event.target.closest("li.tab")?.dataset.tabId));
   if (!tab) return;
-  if (button.classList.contains("title")) focusTab(tab);
-  if (button.classList.contains("chip")) {
-    const key = button.dataset.quadrant;
-    act(async () => {
-      const result = await toggleTabQuadrant(tab.id, key);
-      const { title } = (await loadQuadrants())[key];
-      return result === "removed" ? `Removed from ${title}` : `Moved to ${title}`;
-    });
-  }
-  if (button.classList.contains("close")) {
-    act(async () => {
-      await chrome.tabs.remove(tab.id);
-      return `Closed “${tab.title}”`;
-    });
-  }
+  const target = event.target.closest("button");
+  if (target?.classList.contains("chip")) fileTab(tab, target.dataset.quadrant);
+  else if (target?.classList.contains("close")) closeTab(tab);
+  else openTab(tab);
 });
 
 function showConfirmation(visible) {
   confirmation.hidden = !visible;
   closeAllButton.hidden = visible;
-}
-
-function tabCount(count) {
-  return `${count} ${count === 1 ? "tab" : "tabs"}`;
 }
 
 closeAllButton.addEventListener("click", () => {
@@ -215,6 +371,161 @@ document.getElementById("confirm-close-yes").addEventListener("click", () =>
     return `Closed ${tabCount(tabIds.length)}`;
   })
 );
+
+// ---- Layout: expand, Inbox, key list ------------------------------------
+
+// Animates a layout change where the browser can, unless the user asked for
+// less motion.
+function changeLayout(update) {
+  const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (document.startViewTransition && !reduceMotion) document.startViewTransition(update);
+  else update();
+}
+
+// One quadrant can fill the page while the others step aside; the cursor
+// moves into it unless it is there already. Null restores the matrix.
+function expandQuadrant(key) {
+  changeLayout(() => {
+    if (key) board.dataset.expanded = key;
+    else delete board.dataset.expanded;
+    for (const quadrantKey of QUADRANT_KEYS) {
+      const node = sections.get(quadrantKey);
+      const isExpanded = quadrantKey === key;
+      node.hidden = Boolean(key) && !isExpanded;
+      const expand = node.querySelector("button.expand");
+      expand.setAttribute("aria-expanded", String(isExpanded));
+      expand.querySelector(".icon").replaceWith(icon(isExpanded ? "collapse" : "expand"));
+    }
+    const expanded = key && sections.get(key);
+    if (expanded && !expanded.contains(document.activeElement)) {
+      expanded.querySelector("li.tab .title")?.focus();
+    }
+  });
+}
+
+function toggleInbox() {
+  changeLayout(() => {
+    inboxSection.hidden = !inboxSection.hidden;
+    board.classList.toggle("with-inbox", !inboxSection.hidden);
+    inboxToggle.setAttribute("aria-expanded", String(!inboxSection.hidden));
+    showNoFocusMessage();
+    showEmptyHints();
+    // With nothing under the cursor, opening the Inbox puts it on the first
+    // tab to sort, so 1–4 work straight away.
+    if (!inboxSection.hidden && !document.activeElement?.closest("li.tab")) {
+      inboxSection.querySelector("li.tab .title")?.focus();
+    }
+  });
+}
+
+inboxToggle.addEventListener("click", toggleInbox);
+
+function showKeyHelp(visible) {
+  keyHelp.hidden = !visible;
+  keyHelpToggle.setAttribute("aria-expanded", String(visible));
+}
+
+keyHelpToggle.addEventListener("click", () => showKeyHelp(keyHelp.hidden));
+
+// Esc closes the innermost thing open: the key list, then an expanded quadrant.
+function escape() {
+  if (!keyHelp.hidden) showKeyHelp(false);
+  else expandQuadrant(null);
+}
+
+// ---- Keyboard -----------------------------------------------------------
+
+// The rows on screen, in reading order.
+function visibleRows() {
+  return [...board.querySelectorAll("li.tab")].filter((row) => !row.closest("[hidden]"));
+}
+
+// The keyboard cursor is the focused row: J and K move it through the rows on
+// screen in reading order, across quadrants. With no cursor, as after a click
+// on the page, they first bring it back where it was.
+function moveCursor(step) {
+  const rows = visibleRows();
+  const index = rows.indexOf(document.activeElement?.closest("li.tab"));
+  if (index < 0) {
+    restoreCursor();
+    if (document.activeElement?.closest("li.tab")) return;
+  }
+  rows[Math.min(Math.max(index + step, 0), rows.length - 1)]?.querySelector(".title").focus();
+}
+
+// Chrome gives a new tab's address bar the focus, so keys go there until the
+// page has it. A button brings them in without the risk of a click on a row,
+// which would open that tab.
+const keysAsleep = document.getElementById("keys-asleep");
+
+keysAsleep.addEventListener("click", () => {
+  keysAsleep.blur();
+  restoreCursor();
+  showKeysAsleep(false);
+});
+
+function showKeysAsleep(asleep) {
+  keysAsleep.hidden = !asleep;
+  document.body.classList.toggle("keys-asleep", asleep);
+}
+
+document.defaultView.addEventListener("blur", () => showKeysAsleep(true));
+document.defaultView.addEventListener("focus", () => showKeysAsleep(false));
+showKeysAsleep(!document.hasFocus());
+
+board.addEventListener("focusin", (event) => {
+  const row = event.target.closest("li.tab");
+  if (!row) return;
+  cursorTabId = Number(row.dataset.tabId);
+  cursorIndex = visibleRows().indexOf(row);
+});
+
+// The tab under the keyboard cursor, if any.
+function cursorTab() {
+  return shownTabs.get(Number(document.activeElement?.closest("li.tab")?.dataset.tabId));
+}
+
+function withCursorTab(action) {
+  const tab = cursorTab();
+  if (tab) action(tab);
+}
+
+const KEY_ACTIONS = {
+  Escape: escape,
+  "?": () => showKeyHelp(keyHelp.hidden),
+  j: () => moveCursor(1),
+  k: () => moveCursor(-1),
+  i: toggleInbox,
+  x: () => withCursorTab(closeTab)
+};
+
+// Digits are read by physical key, so 1–4 work on every keyboard layout.
+const QUADRANT_BY_DIGIT = Object.fromEntries(QUADRANT_KEYS.map((key, index) => [`Digit${index + 1}`, key]));
+
+// The action a key press asks for, or nothing when the key isn't ours: keys
+// held with Ctrl, Alt or ⌘ belong to the browser. Enter on a row's title is
+// handled here, not left to the button, so it opens the tab exactly once; on
+// any other button it stays that button's.
+function keyAction(event) {
+  if (event.ctrlKey || event.altKey || event.metaKey) return undefined;
+  const quadrantKey = QUADRANT_BY_DIGIT[event.code];
+  if (quadrantKey && event.shiftKey) return () => expandQuadrant(quadrantKey);
+  if (quadrantKey) return () => withCursorTab((tab) => fileTab(tab, quadrantKey));
+  if (event.code === "Digit0") return () => withCursorTab(unfileTab);
+  if (event.key === "Enter") {
+    return document.activeElement?.classList.contains("title") ? () => openTab(cursorTab()) : undefined;
+  }
+  return KEY_ACTIONS[event.key];
+}
+
+document.addEventListener("keydown", (event) => {
+  const action = keyAction(event);
+  if (!action) return;
+  event.preventDefault();
+  action();
+});
+
+// ---- Live updates -------------------------------------------------------
 
 // Redraws whenever tabs, groups or labels change, wherever the change came
 // from: this page, another window, a shortcut, or sync.

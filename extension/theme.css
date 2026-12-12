@@ -1,0 +1,139 @@
+/* Tab Matrix theme, shared by the dashboard, popup and options pages:
+   Chrome's surfaces and its tab-group colours, light and dark following the
+   system. */
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f8f9fa;
+  --surface: #ffffff;
+  --ink: #1f1f1f;
+  --muted: #5e5e5e;
+  --muted-on-tint: #5e5e5e;
+  --line: #e3e3e3;
+  --hover: #f1f3f4;
+  --press: #e3e3e3;
+  --ring: #0b57d0;
+  --link: #0b57d0;
+  --primary: #0b57d0;
+  --on-primary: #ffffff;
+  --danger: #b3261e;
+  --selection: #d3e3fd;
+  --scroll: #c4c7c5;
+  --shadow: 0 1px 2px rgba(60, 64, 67, 0.08);
+  --lift: 0 4px 16px rgba(60, 64, 67, 0.16);
+
+  /* Chrome's tab-group colours, and the text that sits on them. */
+  --do: #d93025;
+  --schedule: #1a73e8;
+  --delegate: #f9ab00;
+  --eliminate: #5f6368;
+  --inbox: #e8eaed;
+  --on-do: #ffffff;
+  --on-schedule: #ffffff;
+  --on-delegate: #1f1f1f;
+  --on-eliminate: #ffffff;
+  --on-inbox: #1f1f1f;
+  --do-tint: #fce8e6;
+  --schedule-tint: #e8f0fe;
+  --delegate-tint: #fef7e0;
+  --eliminate-tint: #f1f3f4;
+  --band-wash: rgba(0, 0, 0, 0.14);
+
+  --radius: 12px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #202124;
+    --surface: #292a2d;
+    --ink: #e8eaed;
+    --muted: #9aa0a6;
+    --muted-on-tint: #b4b8bd;
+    --line: #3c4043;
+    --hover: #35363a;
+    --press: #44474b;
+    --ring: #8ab4f8;
+    --link: #a8c7fa;
+    --primary: #a8c7fa;
+    --on-primary: #062e6f;
+    --danger: #f28b82;
+    --selection: rgba(138, 180, 248, 0.35);
+    --scroll: #5f6368;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --lift: 0 4px 16px rgba(0, 0, 0, 0.45);
+
+    --do: #f28b82;
+    --schedule: #8ab4f8;
+    --delegate: #fdd663;
+    --eliminate: #bdc1c6;
+    --inbox: #3c4043;
+    --on-do: #202124;
+    --on-schedule: #202124;
+    --on-delegate: #202124;
+    --on-eliminate: #202124;
+    --on-inbox: #e8eaed;
+    --do-tint: #493a3b;
+    --schedule-tint: #39404e;
+    --delegate-tint: #474235;
+    --eliminate-tint: #3b3c3f;
+    --band-wash: rgba(0, 0, 0, 0.12);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

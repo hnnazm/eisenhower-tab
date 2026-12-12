@@ -81,13 +81,21 @@ document.getElementById("reset").addEventListener("click", async () => {
   showStatus("Reset to defaults");
 });
 
+// A bound shortcut shows as a keycap; an unbound one says so in words.
 function shortcutRow(action, shortcut) {
   const row = document.createElement("tr");
-  for (const text of [action, shortcut || "Not set"]) {
-    const cell = document.createElement("td");
-    cell.textContent = text;
-    row.append(cell);
+  const actionCell = document.createElement("td");
+  actionCell.textContent = action;
+  const shortcutCell = document.createElement("td");
+  if (shortcut) {
+    const keycap = document.createElement("kbd");
+    keycap.textContent = shortcut;
+    shortcutCell.append(keycap);
+  } else {
+    shortcutCell.textContent = "Not set";
+    shortcutCell.className = "unset";
   }
+  row.append(actionCell, shortcutCell);
   return row;
 }
 

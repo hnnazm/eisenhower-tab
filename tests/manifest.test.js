@@ -11,6 +11,7 @@ function referencedFiles() {
     ...Object.values(manifest.action?.default_icon ?? {}),
     manifest.action?.default_popup,
     manifest.options_ui?.page,
+    manifest.chrome_url_overrides?.newtab,
     manifest.background?.service_worker
   ].filter(Boolean);
 }
@@ -23,6 +24,30 @@ test("manifest references only files that exist", () => {
   }
 });
 
+// The local files a page loads: stylesheets, scripts and icons.
+function pageReferences(page) {
+  const html = readFileSync(new URL(page, extensionDir), "utf8");
+  return [...html.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/g)]
+    .map(([, reference]) => reference)
+    .filter((reference) => !/^[a-z]+:/i.test(reference));
+}
+
+test("every file a page links to exists", () => {
+  const pages = [manifest.action.default_popup, manifest.options_ui.page, manifest.chrome_url_overrides.newtab];
+  for (const page of pages) {
+    const references = pageReferences(page);
+    assert.ok(references.length > 0, `${page} links to nothing`);
+    for (const reference of references) {
+      assert.ok(existsSync(new URL(reference, new URL(page, extensionDir))), `${page} links to missing ${reference}`);
+    }
+  }
+});
+
+test("no more than four commands suggest a key, Chrome's limit", () => {
+  const suggesting = Object.values(manifest.commands ?? {}).filter((command) => command.suggested_key);
+  assert.ok(suggesting.length <= 4, `${suggesting.length} commands suggest a key`);
+});
+
 test("the remove command is declared without a suggested key, keeping suggestions within Chrome's limit of four", () => {
   const commands = manifest.commands ?? {};
   assert.ok(commands["quadrant-remove"], "quadrant-remove command missing");
@@ -33,4 +58,8 @@ test("the remove command is declared without a suggested key, keeping suggestion
 
 test("manifest asks only for the permissions the extension uses", () => {
   assert.deepEqual([...manifest.permissions].sort(), ["contextMenus", "storage", "tabGroups", "tabs"]);
+});
+
+test("the dashboard is Chrome's new tab page", () => {
+  assert.equal(manifest.chrome_url_overrides?.newtab, "dashboard/dashboard.html");
 });

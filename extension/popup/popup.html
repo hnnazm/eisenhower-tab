@@ -2,7 +2,9 @@
 <html>
 <head>
   <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
   <title>Eisenhower Tab Matrix</title>
+  <link rel="stylesheet" href="../theme.css" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -10,7 +12,7 @@
 
   <main id="grid"></main>
 
-  <button id="remove" disabled>Remove from quadrant <span class="shortcut"></span></button>
+  <button id="remove" disabled aria-keyshortcuts="0"><span class="remove-label"><kbd>0</kbd> Remove from quadrant</span> <span class="shortcut"></span></button>
 
   <footer>
     <span id="status" role="status"></span>

@@ -144,6 +144,17 @@ test("lists each action with its shortcut, or \"Not set\"", async () => {
   ]);
 });
 
+test("the shortcuts table shows bound shortcuts as keycaps", async () => {
+  fake.setShortcut("quadrant-delegate", "");
+  const document = await openOptions();
+  await until(() => shortcutRows(document).length > 0, "shortcut rows");
+
+  const keycaps = [...document.querySelectorAll("#shortcuts tbody tr")].map(
+    (row) => row.cells[1].querySelector("kbd")?.textContent ?? null
+  );
+  assert.deepEqual(keycaps.slice(0, 5), ["Alt+Shift+1", "Alt+Shift+2", null, "Alt+Shift+4", null]);
+});
+
 test("\"Change shortcuts\" opens Chrome's shortcuts page", async () => {
   const document = await openOptions();
 

@@ -14,6 +14,9 @@
       "128": "icons/icon128.png"
     }
   },
+  "chrome_url_overrides": {
+    "newtab": "dashboard/dashboard.html"
+  },
   "options_ui": {
     "page": "options/options.html",
     "open_in_tab": true
