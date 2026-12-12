@@ -7,12 +7,12 @@ on:
 jobs:
   test:
     runs-on: docker
+    # jsdom needs Node 22.22, 24.15 or 26 and up; the runners' own image has
+    # Node 20.
+    container:
+      image: docker.io/library/node:26-bookworm
     steps:
       - uses: actions/checkout@v4
-      # The runner image has Node 20; jsdom needs Node 22.22 or 24.15 and up.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
       - run: npm ci
       - run: npm test
       - run: npm run package
