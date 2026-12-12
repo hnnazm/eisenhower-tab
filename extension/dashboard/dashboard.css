@@ -1,0 +1,99 @@
+:root {
+  --red: #ea4335;
+  --blue: #4285f4;
+  --yellow: #fbbc04;
+  --grey: #9aa0a6;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 13px;
+  background: #1e1f22;
+  color: #f1f1f1;
+}
+
+.page-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 16px 24px 8px;
+}
+
+h1 { font-size: 18px; margin: 0; }
+
+#status { color: #7ee787; }
+
+#board {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-areas:
+    "do schedule inbox"
+    "delegate eliminate inbox";
+  gap: 16px;
+  padding: 8px 24px 24px;
+}
+
+.column {
+  min-height: 200px;
+  border-radius: 10px;
+  background: #2b2d31;
+  border-top: 4px solid var(--grey);
+  overflow: hidden;
+}
+
+.column[data-key="do"] { grid-area: do; border-top-color: var(--red); }
+.column[data-key="schedule"] { grid-area: schedule; border-top-color: var(--blue); }
+.column[data-key="delegate"] { grid-area: delegate; border-top-color: var(--yellow); }
+.column[data-key="eliminate"] { grid-area: eliminate; border-top-color: var(--grey); }
+.column[data-key="inbox"] { grid-area: inbox; border-top-color: #5f6368; }
+
+.column > header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #3c4043;
+}
+
+.column h2 { font-size: 14px; margin: 0; }
+.sub { color: #a9adb3; font-size: 11px; }
+.count { margin-left: auto; font-weight: 700; }
+
+.tabs {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.tab:hover { background: #33363b; }
+
+.title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.host { color: #8a8f98; font-size: 11px; }
+
+.window {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #3c4043;
+  color: #c4c7c5;
+}

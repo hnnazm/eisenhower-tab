@@ -32,5 +32,5 @@ test("the remove command is declared without a suggested key, keeping suggestion
 });
 
 test("manifest asks only for the permissions the extension uses", () => {
-  assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "contextMenus", "storage", "tabGroups"]);
+  assert.deepEqual([...manifest.permissions].sort(), ["contextMenus", "storage", "tabGroups", "tabs"]);
 });

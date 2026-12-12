@@ -40,6 +40,7 @@ export function createFakeChrome() {
   let nextTabId = 1;
   let nextGroupId = 100;
   let lastFocusedWindowId = 1;
+  let currentTabId;
   const failures = new Map();
   const menuItems = new Map();
   const shortcuts = initialShortcuts();
@@ -128,6 +129,9 @@ export function createFakeChrome() {
   const chrome = {
     tabs: {
       get: (tabId) => call("tabs.get", () => ({ ...requireTab(tabId) })),
+
+      // The tab the calling extension page is shown in.
+      getCurrent: () => call("tabs.getCurrent", () => (currentTabId === undefined ? undefined : { ...requireTab(currentTabId) })),
 
       query: (query = {}) =>
         call("tabs.query", () =>
@@ -224,14 +228,15 @@ export function createFakeChrome() {
     chrome,
 
     // Passing `title: undefined` models Chrome withholding the title.
-    addTab({ windowId = 1, active = false, ...rest } = {}) {
+    addTab({ windowId = 1, active = false, url, ...rest } = {}) {
       const title = "title" in rest ? rest.title : "Tab";
       if (active) {
         for (const tab of tabs.values()) {
           if (tab.windowId === windowId) tab.active = false;
         }
       }
-      const tab = { id: nextTabId++, windowId, active, title, groupId: TAB_GROUP_ID_NONE };
+      const id = nextTabId++;
+      const tab = { id, windowId, active, title, url: url ?? `https://example.com/${id}`, groupId: TAB_GROUP_ID_NONE };
       tabs.set(tab.id, tab);
       return { ...tab };
     },
@@ -259,6 +264,11 @@ export function createFakeChrome() {
     groupOf: (tabId) => {
       const { groupId } = requireTab(tabId);
       return groupId === TAB_GROUP_ID_NONE ? null : { ...requireGroup(groupId) };
+    },
+
+    // Makes tabs.getCurrent() return this tab, as for a page shown in it.
+    setCurrentTab(tabId) {
+      currentTabId = tabId;
     },
 
     // Rebinds a command, as the user would on chrome://extensions/shortcuts.

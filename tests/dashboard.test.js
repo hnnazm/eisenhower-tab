@@ -1,0 +1,91 @@
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import { installFakeChrome } from "./fake-chrome.js";
+
+const dashboardUrl = new URL("../extension/dashboard/dashboard.html", import.meta.url);
+
+let fake;
+let dashboardTab;
+let instance = 0;
+
+beforeEach(() => {
+  fake = installFakeChrome();
+  dashboardTab = undefined;
+});
+
+// The fake's API calls settle on setImmediate, so polling on it is deterministic.
+async function until(predicate, description) {
+  for (let i = 0; i < 500; i++) {
+    if (predicate()) return;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error(`timed out waiting for ${description}`);
+}
+
+function section(document, key) {
+  return document.querySelector(`section[data-key="${key}"]`);
+}
+
+// Opens (or reloads) the dashboard in its own tab, as Chrome would, and waits
+// for the first render.
+async function openDashboard() {
+  dashboardTab ??= fake.addTab({ title: "Dashboard", url: "chrome-extension://fake/dashboard/dashboard.html" });
+  fake.setCurrentTab(dashboardTab.id);
+  const { document } = new JSDOM(readFileSync(dashboardUrl, "utf8")).window;
+  globalThis.document = document;
+  instance += 1;
+  await import(`${new URL("dashboard.js", dashboardUrl).href}?instance=${instance}`);
+  await until(() => section(document, "inbox")?.querySelector(".count").textContent !== "", "first render");
+  return document;
+}
+
+function rows(document, key) {
+  return [...section(document, key).querySelectorAll("li.tab")].map((row) => ({
+    title: row.querySelector(".title").textContent,
+    host: row.querySelector(".host").textContent
+  }));
+}
+
+test("shows each quadrant's tabs under its saved label", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  const report = fake.addTab({ title: "Quarterly report", url: "https://docs.example.com/q3" });
+  fake.addGroup({ tabIds: [report.id], title: "Today", color: "red" });
+  fake.addTab({ title: "News", url: "https://news.example.org/" });
+
+  const document = await openDashboard();
+
+  const doSection = section(document, "do");
+  assert.equal(doSection.querySelector(".label").textContent, "Today");
+  assert.equal(doSection.querySelector(".sub").textContent, "Urgent & Important");
+  assert.equal(doSection.querySelector(".count").textContent, "1");
+  assert.deepEqual(rows(document, "do"), [{ title: "Quarterly report", host: "docs.example.com" }]);
+  assert.deepEqual(rows(document, "schedule"), []);
+  assert.equal(section(document, "inbox").querySelector(".label").textContent, "Inbox");
+  assert.deepEqual(rows(document, "inbox"), [{ title: "News", host: "news.example.org" }]);
+});
+
+test("titles render as text, never as HTML", async () => {
+  const hostileTitle = '<img src=x onerror="alert(1)">Free prize';
+  fake.addTab({ title: hostileTitle });
+
+  const document = await openDashboard();
+
+  assert.equal(rows(document, "inbox")[0].title, hostileTitle);
+  assert.equal(document.querySelector("#board img"), null);
+});
+
+function windowBadges(document, key) {
+  return [...section(document, key).querySelectorAll("li.tab")].map((row) => row.querySelector(".window")?.textContent ?? null);
+}
+
+test("the window badge appears only when more than one window is open", async () => {
+  fake.addTab({ windowId: 1 });
+  let document = await openDashboard();
+  assert.deepEqual(windowBadges(document, "inbox"), [null]);
+
+  fake.addTab({ windowId: 7 });
+  document = await openDashboard();
+  assert.deepEqual(windowBadges(document, "inbox"), ["Window 1", "Window 2"]);
+});
