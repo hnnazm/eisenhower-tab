@@ -1,11 +1,6 @@
 // Eisenhower Matrix quadrants, backed by native tab groups. The groups are the
 // only state: a tab's quadrant is whichever quadrant its group's title matches.
-export const QUADRANTS = {
-  do: { key: "do", title: "🔥 Do Now", subtitle: "Urgent & Important", color: "red" },
-  schedule: { key: "schedule", title: "📅 Schedule", subtitle: "Important, Not Urgent", color: "blue" },
-  delegate: { key: "delegate", title: "👥 Delegate", subtitle: "Urgent, Not Important", color: "yellow" },
-  eliminate: { key: "eliminate", title: "🗑️ Eliminate", subtitle: "Not Urgent, Not Important", color: "grey" }
-};
+import { QUADRANTS } from "./config.js";
 
 function quadrantKeyForTitle(title) {
   return Object.keys(QUADRANTS).find((key) => QUADRANTS[key].title === title) ?? null;

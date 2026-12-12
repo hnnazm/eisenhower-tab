@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { installFakeChrome } from "./fake-chrome.js";
-import { QUADRANTS } from "../extension/quadrants.js";
+import { QUADRANTS } from "../extension/config.js";
 
 const popupHtml = readFileSync(new URL("../extension/popup/popup.html", import.meta.url), "utf8");
 

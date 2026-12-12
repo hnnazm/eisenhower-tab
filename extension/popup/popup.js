@@ -1,5 +1,5 @@
+import { QUADRANTS } from "../config.js";
 import {
-  QUADRANTS,
   countTabsByQuadrant,
   getTabQuadrant,
   removeTabFromQuadrant,

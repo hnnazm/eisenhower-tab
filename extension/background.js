@@ -1,4 +1,5 @@
-import { QUADRANTS, removeTabFromQuadrant, toggleTabQuadrant } from "./quadrants.js";
+import { QUADRANTS } from "./config.js";
+import { removeTabFromQuadrant, toggleTabQuadrant } from "./quadrants.js";
 
 // Action ids double as the manifest's command names and the menu item ids.
 const quadrantActionId = (key) => `quadrant-${key}`;

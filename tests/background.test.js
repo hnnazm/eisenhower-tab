@@ -2,7 +2,7 @@ import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installFakeChrome } from "./fake-chrome.js";
-import { QUADRANTS } from "../extension/quadrants.js";
+import { QUADRANTS } from "../extension/config.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8"));
 
