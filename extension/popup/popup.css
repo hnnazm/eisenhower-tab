@@ -102,3 +102,4 @@ footer {
 }
 
 #status { color: #7ee787; min-height: 1em; }
+#status.error { color: #ff7b72; }

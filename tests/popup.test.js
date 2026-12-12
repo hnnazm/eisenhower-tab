@@ -149,3 +149,19 @@ test("the remove button reports when the tab already left its quadrant", async (
 
   assert.equal(status.textContent, "Not in a quadrant");
 });
+
+test("a failed change is shown as an error, and the next success clears it", async () => {
+  fake.addTab({ active: true });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+  fake.failNext("tabs.group", new Error("Tabs cannot be edited right now (user may be dragging a tab)."));
+
+  quadrantButton(document, "do").click();
+  await until(() => status.textContent !== "", "an error message");
+  assert.equal(status.textContent, "Tabs cannot be edited right now (user may be dragging a tab).");
+  assert.ok(status.classList.contains("error"));
+
+  quadrantButton(document, "do").click();
+  await until(() => status.textContent.startsWith("Moved"), "a success message");
+  assert.ok(!status.classList.contains("error"));
+});

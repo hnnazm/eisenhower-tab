@@ -47,11 +47,21 @@ async function render() {
   titleElement.textContent = tab.title || "Current tab";
 }
 
-// Runs a change to the current tab, then redraws and reports it.
-async function act(change) {
-  const message = await change(await currentTab());
-  await render();
+function showStatus(message, { isError = false } = {}) {
   statusElement.textContent = message;
+  statusElement.classList.toggle("error", isError);
+}
+
+// Runs a change to the current tab, then redraws and reports it. Chrome
+// rejects changes it can't make right now (e.g. mid tab-drag); say so.
+async function act(change) {
+  try {
+    const message = await change(await currentTab());
+    await render();
+    showStatus(message);
+  } catch (error) {
+    showStatus(error.message, { isError: true });
+  }
 }
 
 for (const button of quadrantButtons) {
