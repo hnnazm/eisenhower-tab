@@ -140,3 +140,19 @@ button:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
 }
 
 .close:hover { color: #ff7b72; }
+
+.bulk { display: flex; align-items: center; gap: 6px; }
+.bulk button {
+  padding: 2px 8px;
+  border: 1px solid #5f6368;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bulk button.danger { border-color: #ff7b72; color: #ff7b72; }
+.bulk button:disabled { opacity: 0.4; cursor: default; }
+.confirm { display: flex; align-items: center; gap: 6px; }
+.confirm[hidden] { display: none; }

@@ -24,6 +24,12 @@ async function until(predicate, description) {
   throw new Error(`timed out waiting for ${description}`);
 }
 
+// Lets any async work a click started run to completion, for asserting that
+// nothing happened.
+async function settle() {
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+}
+
 function section(document, key) {
   return document.querySelector(`section[data-key="${key}"]`);
 }
@@ -167,4 +173,66 @@ test("the close button closes the tab", async () => {
   assert.equal(fake.hasTab(close.id), false);
   assert.ok(fake.hasTab(keep.id));
   assert.deepEqual(rows(document, "inbox").map((r) => r.title), ["Keep"]);
+});
+
+async function eliminateTwoTabsKeepingOne() {
+  const doomed = [fake.addTab({ title: "Ad" }), fake.addTab({ title: "Spam" })];
+  fake.addGroup({ tabIds: doomed.map((tab) => tab.id), title: "🗑️ Eliminate", color: "grey" });
+  const kept = fake.addTab({ title: "Work" });
+  fake.addGroup({ tabIds: [kept.id], title: "🔥 Do Now", color: "red" });
+  return { doomed, kept };
+}
+
+test("closing all Eliminate tabs asks first, then closes only them", async () => {
+  const { doomed, kept } = await eliminateTwoTabsKeepingOne();
+  const document = await openDashboard();
+  const confirmation = document.getElementById("confirm-close");
+
+  document.getElementById("close-eliminate").click();
+  assert.equal(confirmation.hidden, false);
+  assert.match(confirmation.textContent, /Close 2 tabs\?/);
+  assert.ok(doomed.every((tab) => fake.hasTab(tab.id)));
+
+  const status = await clickAndWaitForStatus(document, document.getElementById("confirm-close-yes"));
+
+  assert.equal(status.textContent, "Closed 2 tabs");
+  assert.ok(doomed.every((tab) => !fake.hasTab(tab.id)));
+  assert.ok(fake.hasTab(kept.id));
+  assert.equal(confirmation.hidden, true);
+});
+
+test("Cancel leaves the Eliminate tabs open", async () => {
+  const { doomed } = await eliminateTwoTabsKeepingOne();
+  const document = await openDashboard();
+  const confirmation = document.getElementById("confirm-close");
+
+  document.getElementById("close-eliminate").click();
+  document.getElementById("confirm-close-no").click();
+  await settle();
+
+  assert.equal(confirmation.hidden, true);
+  assert.equal(document.getElementById("close-eliminate").hidden, false);
+  assert.ok(doomed.every((tab) => fake.hasTab(tab.id)));
+});
+
+test("Close all is disabled while Eliminate is empty", async () => {
+  fake.addTab();
+  let document = await openDashboard();
+  assert.equal(document.getElementById("close-eliminate").disabled, true);
+
+  await eliminateTwoTabsKeepingOne();
+  document = await openDashboard();
+  assert.equal(document.getElementById("close-eliminate").disabled, false);
+});
+
+test("Close all still works when a listed tab was closed elsewhere", async () => {
+  const { doomed } = await eliminateTwoTabsKeepingOne();
+  const document = await openDashboard();
+  document.getElementById("close-eliminate").click();
+  await fake.chrome.tabs.remove(doomed[0].id);
+
+  const status = await clickAndWaitForStatus(document, document.getElementById("confirm-close-yes"));
+
+  assert.equal(status.textContent, "Closed 1 tab");
+  assert.equal(fake.hasTab(doomed[1].id), false);
 });

@@ -25,6 +25,30 @@ const sections = new Map(
   })
 );
 
+function button(className, text, id) {
+  const node = element("button", className, text);
+  node.type = "button";
+  if (id) node.id = id;
+  return node;
+}
+
+// "Close all" for Eliminate asks inside the page before closing anything.
+function closeAllControls() {
+  const confirmation = element("span", "confirm");
+  confirmation.id = "confirm-close";
+  confirmation.hidden = true;
+  confirmation.append(
+    element("span", "question"),
+    button("danger", "Close", "confirm-close-yes"),
+    button("", "Cancel", "confirm-close-no")
+  );
+  const controls = element("span", "bulk");
+  controls.append(button("", "Close all", "close-eliminate"), confirmation);
+  return controls;
+}
+
+sections.get("eliminate").querySelector("header").append(closeAllControls());
+
 function hostOf(url) {
   try {
     return new URL(url).hostname;
@@ -73,6 +97,7 @@ function tabRow(tab, quadrants, currentKey, windowNumber) {
 
 // The tabs shown by the last render, by id, for the row buttons to act on.
 let shownTabs = new Map();
+let shownEliminateCount = 0;
 
 // Redraws every column from the tab groups. The page's own tab is left out.
 async function render() {
@@ -85,6 +110,8 @@ async function render() {
   );
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
   shownTabs = new Map(Object.values(listed).flat().map((tab) => [tab.id, tab]));
+  shownEliminateCount = listed.eliminate.length;
+  document.getElementById("close-eliminate").disabled = shownEliminateCount === 0;
   for (const [key, section] of sections) {
     const tabs = listed[key];
     section.querySelector(".label").textContent = columns[key].title;
@@ -133,5 +160,37 @@ document.getElementById("board").addEventListener("click", (event) => {
     });
   }
 });
+
+const closeAllButton = document.getElementById("close-eliminate");
+const confirmation = document.getElementById("confirm-close");
+
+function showConfirmation(visible) {
+  confirmation.hidden = !visible;
+  closeAllButton.hidden = visible;
+}
+
+function tabCount(count) {
+  return `${count} ${count === 1 ? "tab" : "tabs"}`;
+}
+
+closeAllButton.addEventListener("click", () => {
+  confirmation.querySelector(".question").textContent = `Close ${tabCount(shownEliminateCount)}?`;
+  showConfirmation(true);
+});
+
+document.getElementById("confirm-close-no").addEventListener("click", () => showConfirmation(false));
+
+// Closes what is in Eliminate now: tabs the last render showed may since have
+// closed, and Chrome rejects the whole call for a missing tab.
+document.getElementById("confirm-close-yes").addEventListener("click", () =>
+  act(async () => {
+    showConfirmation(false);
+    const self = await chrome.tabs.getCurrent();
+    const { eliminate } = await listTabsByQuadrant();
+    const tabIds = eliminate.map((tab) => tab.id).filter((id) => id !== self?.id);
+    await chrome.tabs.remove(tabIds);
+    return `Closed ${tabCount(tabIds.length)}`;
+  })
+);
 
 render();
