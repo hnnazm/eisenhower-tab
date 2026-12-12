@@ -10,10 +10,12 @@ import { fileURLToPath } from "node:url";
 const script = fileURLToPath(new URL("../scripts/package.js", import.meta.url));
 
 // A throwaway repository shaped like this one, with the given files committed.
+// A file given as null is left out.
 function repository(t, files) {
   const root = mkdtempSync(join(tmpdir(), "package-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  write(root, { "package.json": JSON.stringify({ name: "tab-matrix" }), ...files });
+  const all = { "package.json": JSON.stringify({ name: "tab-matrix" }), LICENSE: "MIT License\n", ...files };
+  write(root, Object.fromEntries(Object.entries(all).filter(([, content]) => content !== null)));
   const git = (...args) =>
     execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", ...args], { cwd: root });
   git("init", "--quiet");
@@ -80,7 +82,7 @@ test("the package holds the committed extension, with manifest.json at its root"
   runPackage(root);
 
   const [zip] = releaseFiles(root);
-  assert.deepEqual(zipEntries(join(root, "dist", "release", zip)), ["manifest.json", "popup/popup.html"]);
+  assert.deepEqual(zipEntries(join(root, "dist", "release", zip)), ["LICENSE", "manifest.json", "popup/popup.html"]);
 });
 
 test("the package is named after the manifest's version", (t) => {
@@ -99,7 +101,7 @@ test("files that aren't committed stay out of the package", (t) => {
   runPackage(root);
 
   const zip = join(root, "dist", "release", "tab-matrix-1.0.0.zip");
-  assert.deepEqual(zipEntries(zip), ["manifest.json", "popup.js"]);
+  assert.deepEqual(zipEntries(zip), ["LICENSE", "manifest.json", "popup.js"]);
   assert.equal(zipFiles(zip).get("popup.js"), "committed();");
 });
 
@@ -168,4 +170,25 @@ test("a release without a CHANGELOG section for its version is refused", async (
       assert.equal(existsSync(join(root, "dist")), false, "nothing is packaged");
     });
   }
+});
+
+test("the package carries the committed LICENSE at its root", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0"), LICENSE: "MIT License\n\nCopyright (c) Fixture\n" });
+  write(root, { LICENSE: "an uncommitted edit\n" });
+
+  runPackage(root);
+
+  const zip = join(root, "dist", "release", "tab-matrix-1.0.0.zip");
+  assert.deepEqual(zipEntries(zip), ["LICENSE", "manifest.json"]);
+  assert.equal(zipFiles(zip).get("LICENSE"), "MIT License\n\nCopyright (c) Fixture\n");
+});
+
+test("packaging without a committed LICENSE is refused", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0"), LICENSE: null });
+
+  const { status, stderr } = refusal(root);
+
+  assert.equal(status, 1);
+  assert.match(stderr, /No LICENSE is committed/);
+  assert.equal(existsSync(join(root, "dist")), false, "nothing is packaged");
 });
