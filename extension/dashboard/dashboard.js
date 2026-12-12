@@ -63,7 +63,11 @@ function tabRow(tab, quadrants, currentKey, windowNumber) {
   title.type = "button";
   row.append(title, element("span", "host", hostOf(tab.url)));
   if (windowNumber) row.append(element("span", "window", `Window ${windowNumber}`));
-  row.append(quadrantChips(quadrants, currentKey));
+  const close = element("button", "close", "×");
+  close.type = "button";
+  close.title = "Close tab";
+  close.setAttribute("aria-label", "Close tab");
+  row.append(quadrantChips(quadrants, currentKey), close);
   return row;
 }
 
@@ -120,6 +124,12 @@ document.getElementById("board").addEventListener("click", (event) => {
       const result = await toggleTabQuadrant(tab.id, key);
       const { title } = (await loadQuadrants())[key];
       return result === "removed" ? `Removed from ${title}` : `Moved to ${title}`;
+    });
+  }
+  if (button.classList.contains("close")) {
+    act(async () => {
+      await chrome.tabs.remove(tab.id);
+      return `Closed “${tab.title}”`;
     });
   }
 });

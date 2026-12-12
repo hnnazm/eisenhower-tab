@@ -128,3 +128,15 @@ button:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
 .chip[data-quadrant="schedule"]:hover, .chip[data-quadrant="schedule"][aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .chip[data-quadrant="delegate"]:hover, .chip[data-quadrant="delegate"][aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #111; }
 .chip[data-quadrant="eliminate"]:hover, .chip[data-quadrant="eliminate"][aria-pressed="true"] { background: var(--grey); border-color: var(--grey); color: #111; }
+
+.close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #8a8f98;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover { color: #ff7b72; }

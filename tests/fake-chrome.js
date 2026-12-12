@@ -170,6 +170,12 @@ export function createFakeChrome() {
           return { ...tab };
         }),
 
+      remove: (tabIds) =>
+        call("tabs.remove", () => {
+          for (const tab of [].concat(tabIds).map(requireTab)) tabs.delete(tab.id);
+          pruneEmptyGroups();
+        }),
+
       ungroup: (tabIds) =>
         call("tabs.ungroup", () => {
           for (const tab of [].concat(tabIds).map(requireTab)) {
@@ -272,6 +278,8 @@ export function createFakeChrome() {
     },
 
     tab: (tabId) => ({ ...requireTab(tabId) }),
+
+    hasTab: (tabId) => tabs.has(tabId),
 
     menuItems: () => [...menuItems.values()],
 

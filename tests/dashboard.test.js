@@ -155,3 +155,16 @@ test("a failed change is shown as an error", async () => {
   assert.equal(status.textContent, "Tabs cannot be edited right now (user may be dragging a tab).");
   assert.ok(status.classList.contains("error"));
 });
+
+test("the close button closes the tab", async () => {
+  const keep = fake.addTab({ title: "Keep" });
+  const close = fake.addTab({ title: "Old thread" });
+  const document = await openDashboard();
+
+  const status = await clickAndWaitForStatus(document, row(document, close.id).querySelector("button.close"));
+
+  assert.equal(status.textContent, "Closed “Old thread”");
+  assert.equal(fake.hasTab(close.id), false);
+  assert.ok(fake.hasTab(keep.id));
+  assert.deepEqual(rows(document, "inbox").map((r) => r.title), ["Keep"]);
+});
