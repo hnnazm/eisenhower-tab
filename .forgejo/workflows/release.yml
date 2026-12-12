@@ -1,0 +1,27 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      # The runner image has Node 20; jsdom needs Node 22.22 or 24.15 and up.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      # Refuses a tag that doesn't name manifest.json's version, and a version
+      # with no CHANGELOG.md notes.
+      - run: npm run package -- --tag "$TAG"
+        env:
+          TAG: ${{ forge.ref_name }}
+      - uses: actions/forgejo-release@v2.13.4
+        with:
+          direction: upload
+          title: Eisenhower Tab Matrix ${{ forge.ref_name }}
+          release-dir: dist/release
+          release-notes-file: dist/release-notes.md
