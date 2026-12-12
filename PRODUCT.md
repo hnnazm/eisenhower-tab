@@ -27,7 +27,7 @@ Chrome's native tab groups are the only state. A quadrant is just a tab group wh
 - **Options page:** sets quadrant labels (synced across devices) and lists the shortcuts, with a link to change them.
 
 ## Capabilities and Constraints
-- Manifest V3 extension. Vanilla ES modules with no build step. Chrome 92+.
+- Manifest V3 extension. Vanilla ES modules with no build step. Chrome 104+, the first stable release with the favicon API.
 - Permissions: tabs, tabGroups, contextMenus, storage, favicon. Because tabs is already granted, favicon adds no install warning. Tab icons come from Chrome's own favicon cache and are never fetched from the sites.
 - The popup is constrained by Chrome's popup size limits.
 - Chrome's new tab override is fixed in the manifest. Users can't switch it off in the extension's settings, only by disabling the extension.

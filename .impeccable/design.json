@@ -1190,8 +1190,8 @@
         "section": "layout"
       },
       {
-        "name": "The Chrome 92 Rule",
-        "body": "Layout and colour use only what Chrome 92 supports: no `:has()` and no `color-mix()`. Each section's colours come from custom properties (`--c`, `--on-c`, `--tint`) set by its quadrant-key selector. Container queries and view transitions are enhancement only, never required.",
+        "name": "The Chrome 104 Rule",
+        "body": "Layout and colour use only what Chrome 104 supports: no `:has()` and no `color-mix()`. Each section's colours come from custom properties (`--c`, `--on-c`, `--tint`) set by its quadrant-key selector. Container queries and view transitions are enhancement only, never required.",
         "section": "layout"
       },
       {
@@ -1219,7 +1219,7 @@
       "Do keep weights ordinary: 400 for body, 500–600 for headings and labels, 700 only for numerals on group colour.",
       "Do keep labels, titles and hostnames to one ellipsized line, and let subtitles and hostnames give way first.",
       "Do define every new colour for both light and dark, and let `prefers-color-scheme` switch them.",
-      "Do stay within Chrome 92 CSS, and set per-quadrant colour through `--c`, `--on-c` and `--tint`; use container queries and view transitions as enhancement only.",
+      "Do stay within Chrome 104 CSS, and set per-quadrant colour through `--c`, `--on-c` and `--tint`; use container queries and view transitions as enhancement only.",
       "Do draw icons as inline SVG strokes in `currentColor` (2px, round caps, 24-unit grid)."
     ],
     "donts": [

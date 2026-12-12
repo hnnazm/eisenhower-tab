@@ -428,7 +428,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 
 **Narrow windows (≤760px).** One column. The page scrolls, each section is at least 220px tall, the gutters drop to 16px and the legend hides. Each band wraps, so its subtitle takes a full line under the label.
 
-**Narrow lists (container ≤440px).** Hostnames hide, and the cursor row's actions wrap under its title. This uses container queries, which need Chrome 105 or later. Chrome 92 to 104 keep the hostnames and still ellipsize the titles.
+**Narrow lists (container ≤440px).** Hostnames hide, and the cursor row's actions wrap under its title. This uses container queries, which need Chrome 105 or later. Chrome 104 keeps the hostnames and still ellipsizes the titles.
 
 **Touch (`hover: none`).** Rows reserve 186px at their end for actions that are always visible.
 
@@ -441,7 +441,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 ### Named Rules
 **The One Viewport Rule.** At desktop sizes the dashboard fits the window: the matrix flexes, and long lists scroll inside their own quadrant rather than pushing the page.
 
-**The Chrome 92 Rule.** Layout and colour use only what Chrome 92 supports: no `:has()` and no `color-mix()`. Each section's colours come from custom properties (`--c`, `--on-c`, `--tint`) set by its quadrant-key selector. Container queries and view transitions are enhancement only, never required.
+**The Chrome 104 Rule.** Layout and colour use only what Chrome 104 supports: no `:has()` and no `color-mix()`. Each section's colours come from custom properties (`--c`, `--on-c`, `--tint`) set by its quadrant-key selector. Container queries and view transitions are enhancement only, never required.
 
 ## Elevation & Depth
 
@@ -531,7 +531,7 @@ State transitions take 150ms. The key list rises over 180ms. Expanding a quadran
 - **Do** keep weights ordinary: 400 for body, 500–600 for headings and labels, 700 only for numerals on group colour.
 - **Do** keep labels, titles and hostnames to one ellipsized line, and let subtitles and hostnames give way first.
 - **Do** define every new colour for both light and dark, and let `prefers-color-scheme` switch them.
-- **Do** stay within Chrome 92 CSS, and set per-quadrant colour through `--c`, `--on-c` and `--tint`; use container queries and view transitions as enhancement only.
+- **Do** stay within Chrome 104 CSS, and set per-quadrant colour through `--c`, `--on-c` and `--tint`; use container queries and view transitions as enhancement only.
 - **Do** draw icons as inline SVG strokes in `currentColor` (2px, round caps, 24-unit grid).
 
 ### Don't:

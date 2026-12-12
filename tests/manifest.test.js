@@ -72,3 +72,16 @@ test("manifest asks only for the permissions the extension uses", () => {
 test("the dashboard is Chrome's new tab page", () => {
   assert.equal(manifest.chrome_url_overrides?.newtab, "dashboard/dashboard.html");
 });
+
+// The first stable Chrome to offer each permission: 88 is Manifest V3 itself,
+// 89 brought tab groups, and the favicon API left the canary channel in 104.
+const PERMISSION_STABLE_SINCE = { tabs: 88, contextMenus: 88, storage: 88, tabGroups: 89, favicon: 104 };
+
+test("the minimum Chrome version covers every permission the manifest asks for", () => {
+  const minimum = Number(manifest.minimum_chrome_version);
+  for (const permission of manifest.permissions) {
+    const since = PERMISSION_STABLE_SINCE[permission];
+    assert.ok(since, `${permission}: add the Chrome version it became stable in`);
+    assert.ok(minimum >= since, `${permission} needs Chrome ${since}, but the minimum is ${minimum}`);
+  }
+});
