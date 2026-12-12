@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { inflateRawSync } from "node:zlib";
 import { dirname, join } from "node:path";
@@ -31,6 +31,12 @@ function write(root, files) {
 
 function runPackage(root, ...args) {
   return execFileSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8", stdio: "pipe" });
+}
+
+// A run that is expected to fail: its exit status and what it printed to stderr.
+function refusal(root, ...args) {
+  const { status, stderr } = spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+  return { status, stderr };
 }
 
 const manifest = (version) => JSON.stringify({ manifest_version: 3, name: "Fixture", version });
@@ -104,4 +110,62 @@ test("the release folder holds only the current package", (t) => {
   runPackage(root);
 
   assert.deepEqual(releaseFiles(root), ["tab-matrix-1.0.0.zip"]);
+});
+
+test("a tag that doesn't match the manifest version is refused", (t) => {
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0") });
+
+  const { status, stderr } = refusal(root, "--tag", "v1.0.1");
+
+  assert.equal(status, 1);
+  assert.match(stderr, /v1\.0\.1 doesn't match manifest\.json's version 1\.0\.0/);
+  assert.equal(existsSync(join(root, "dist")), false, "nothing is packaged");
+});
+
+test("the release notes are the version's CHANGELOG section", (t) => {
+  const changelog = [
+    "# Changelog",
+    "",
+    "## [1.1.0] - 2027-01-04",
+    "",
+    "- Sort tabs by last visit.",
+    "",
+    "## [1.0.0] - 2026-12-12",
+    "",
+    "### Added",
+    "",
+    "- The dashboard opens on every new tab.",
+    "",
+    "## [0.9.0] - 2026-11-30",
+    "",
+    "- A beta for testers.",
+    ""
+  ].join("\n");
+  const root = repository(t, { "extension/manifest.json": manifest("1.0.0"), "CHANGELOG.md": changelog });
+
+  runPackage(root, "--tag", "v1.0.0");
+
+  assert.equal(
+    readFileSync(join(root, "dist", "release-notes.md"), "utf8"),
+    "### Added\n\n- The dashboard opens on every new tab.\n"
+  );
+  assert.deepEqual(releaseFiles(root), ["tab-matrix-1.0.0.zip"], "the notes aren't uploaded as an asset");
+});
+
+test("a release without a CHANGELOG section for its version is refused", async (t) => {
+  for (const [situation, files] of [
+    ["no section", { "CHANGELOG.md": "# Changelog\n\n## [0.9.0] - 2026-11-30\n\n- A beta.\n" }],
+    ["an empty section", { "CHANGELOG.md": "# Changelog\n\n## [1.0.0] - 2026-12-12\n\n## [0.9.0]\n\n- A beta.\n" }],
+    ["no CHANGELOG.md", {}]
+  ]) {
+    await t.test(situation, (t) => {
+      const root = repository(t, { "extension/manifest.json": manifest("1.0.0"), ...files });
+
+      const { status, stderr } = refusal(root, "--tag", "v1.0.0");
+
+      assert.equal(status, 1);
+      assert.match(stderr, /CHANGELOG\.md has no notes for 1\.0\.0/);
+      assert.equal(existsSync(join(root, "dist")), false, "nothing is packaged");
+    });
+  }
 });
