@@ -126,9 +126,33 @@ async function render() {
   }
 }
 
+// Renders run one at a time, so a slow one can't overwrite a newer one; a
+// burst of changes during a render queues a single render after it. A failed
+// render is reported by whoever awaited it and doesn't stop the next one.
+let renderQueued = false;
+let rendering = Promise.resolve();
+
+function scheduleRender() {
+  if (!renderQueued) {
+    renderQueued = true;
+    rendering = rendering
+      .catch(() => {})
+      .then(() => {
+        renderQueued = false;
+        return render();
+      });
+  }
+  return rendering;
+}
+
 function showStatus(message, { isError = false } = {}) {
   statusElement.textContent = message;
   statusElement.classList.toggle("error", isError);
+}
+
+// Redraws, reporting a failure in the status line.
+function refresh() {
+  scheduleRender().catch((error) => showStatus(error.message, { isError: true }));
 }
 
 // Runs a change, then redraws and reports it. Chrome rejects changes it can't
@@ -136,7 +160,7 @@ function showStatus(message, { isError = false } = {}) {
 async function act(change) {
   try {
     const message = await change();
-    await render();
+    await scheduleRender();
     showStatus(message);
   } catch (error) {
     showStatus(error.message, { isError: true });
@@ -192,4 +216,17 @@ document.getElementById("confirm-close-yes").addEventListener("click", () =>
   })
 );
 
-render();
+// Redraws whenever tabs, groups or labels change, wherever the change came
+// from: this page, another window, a shortcut, or sync.
+for (const event of [
+  chrome.tabs.onCreated,
+  chrome.tabs.onRemoved,
+  chrome.tabs.onUpdated,
+  chrome.tabs.onAttached,
+  chrome.tabGroups.onUpdated,
+  chrome.storage.onChanged
+]) {
+  event.addListener(refresh);
+}
+
+refresh();

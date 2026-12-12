@@ -49,8 +49,10 @@ export function createFakeChrome() {
   const syncStorage = new Map();
   const pendingEvents = [];
   const menuErrors = [];
+  const callCounts = new Map();
 
   async function call(name, operation) {
+    callCounts.set(name, (callCounts.get(name) ?? 0) + 1);
     await tick();
     const error = failures.get(name);
     if (error) {
@@ -70,6 +72,19 @@ export function createFakeChrome() {
     const group = groups.get(groupId);
     if (!group) throw new Error(`No group with id: ${groupId}.`);
     return group;
+  }
+
+  // Fires an event without waiting for its listeners, as Chrome does.
+  // fake.settle() waits for them.
+  function fire(event, ...args) {
+    pendingEvents.push(event.dispatch(...args));
+  }
+
+  // Chrome reports a tab joining or leaving a group as a tabs.onUpdated.
+  function setGroupId(tab, groupId) {
+    if (tab.groupId === groupId) return;
+    tab.groupId = groupId;
+    fire(chrome.tabs.onUpdated, tab.id, { groupId }, { ...tab });
   }
 
   // Chrome deletes a group as soon as its last tab leaves it.
@@ -104,8 +119,7 @@ export function createFakeChrome() {
     );
   }
 
-  // Applies the writes, then fires storage.onChanged without waiting for its
-  // listeners, as Chrome does. fake.settle() waits for them.
+  // Applies the writes, then fires storage.onChanged.
   function writeStorage(entries) {
     const changes = {};
     for (const [key, newValue] of entries) {
@@ -117,7 +131,7 @@ export function createFakeChrome() {
         changes[key].newValue = structuredClone(newValue);
       }
     }
-    pendingEvents.push(chrome.storage.onChanged.dispatch(changes, "sync"));
+    fire(chrome.storage.onChanged, changes, "sync");
   }
 
   function createGroup(windowId) {
@@ -146,8 +160,8 @@ export function createFakeChrome() {
               ? createGroup(createProperties?.windowId ?? targets[0].windowId)
               : requireGroup(groupId);
           for (const tab of targets) {
-            tab.groupId = group.id;
             tab.windowId = group.windowId;
+            setGroupId(tab, group.id);
           }
           pruneEmptyGroups();
           return group.id;
@@ -172,17 +186,25 @@ export function createFakeChrome() {
 
       remove: (tabIds) =>
         call("tabs.remove", () => {
-          for (const tab of [].concat(tabIds).map(requireTab)) tabs.delete(tab.id);
+          for (const tab of [].concat(tabIds).map(requireTab)) {
+            tabs.delete(tab.id);
+            fire(chrome.tabs.onRemoved, tab.id, { windowId: tab.windowId, isWindowClosing: false });
+          }
           pruneEmptyGroups();
         }),
 
       ungroup: (tabIds) =>
         call("tabs.ungroup", () => {
           for (const tab of [].concat(tabIds).map(requireTab)) {
-            tab.groupId = TAB_GROUP_ID_NONE;
+            setGroupId(tab, TAB_GROUP_ID_NONE);
           }
           pruneEmptyGroups();
-        })
+        }),
+
+      onCreated: createEvent(),
+      onRemoved: createEvent(),
+      onUpdated: createEvent(),
+      onAttached: createEvent()
     },
 
     windows: {
@@ -203,7 +225,13 @@ export function createFakeChrome() {
         ),
 
       update: (groupId, properties) =>
-        call("tabGroups.update", () => ({ ...Object.assign(requireGroup(groupId), properties) }))
+        call("tabGroups.update", () => {
+          const group = { ...Object.assign(requireGroup(groupId), properties) };
+          fire(chrome.tabGroups.onUpdated, group);
+          return group;
+        }),
+
+      onUpdated: createEvent()
     },
 
     commands: {
@@ -264,6 +292,7 @@ export function createFakeChrome() {
       const id = nextTabId++;
       const tab = { id, windowId, active, title, url: url ?? `https://example.com/${id}`, groupId: TAB_GROUP_ID_NONE };
       tabs.set(tab.id, tab);
+      fire(chrome.tabs.onCreated, { ...tab });
       return { ...tab };
     },
 
@@ -272,7 +301,7 @@ export function createFakeChrome() {
       const targets = tabIds.map(requireTab);
       const group = createGroup(targets[0].windowId);
       Object.assign(group, { title, color });
-      for (const tab of targets) tab.groupId = group.id;
+      for (const tab of targets) setGroupId(tab, group.id);
       pruneEmptyGroups();
       return { ...group };
     },
@@ -280,6 +309,18 @@ export function createFakeChrome() {
     tab: (tabId) => ({ ...requireTab(tabId) }),
 
     hasTab: (tabId) => tabs.has(tabId),
+
+    // Drags the tab, out of any group, into another window.
+    moveTabToWindow(tabId, windowId) {
+      const tab = requireTab(tabId);
+      tab.windowId = windowId;
+      setGroupId(tab, TAB_GROUP_ID_NONE);
+      pruneEmptyGroups();
+      fire(chrome.tabs.onAttached, tabId, { newWindowId: windowId, newPosition: 0 });
+    },
+
+    // How many times the named API (e.g. "tabs.query") has been called.
+    calls: (name) => callCounts.get(name) ?? 0,
 
     menuItems: () => [...menuItems.values()],
 
@@ -308,7 +349,7 @@ export function createFakeChrome() {
 
     optionsPageOpens: () => optionsPageOpens,
 
-    // Waits for every storage.onChanged listener fired so far to finish.
+    // Waits for every event listener fired so far to finish.
     async settle() {
       while (pendingEvents.length) await pendingEvents.shift();
     },

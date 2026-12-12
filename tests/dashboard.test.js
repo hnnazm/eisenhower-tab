@@ -236,3 +236,91 @@ test("Close all still works when a listed tab was closed elsewhere", async () =>
   assert.equal(status.textContent, "Closed 1 tab");
   assert.equal(fake.hasTab(doomed[1].id), false);
 });
+
+function shownTitles(document, key) {
+  return rows(document, key).map((r) => r.title);
+}
+
+test("a tab opened elsewhere appears without reloading", async () => {
+  const document = await openDashboard();
+
+  fake.addTab({ title: "New article" });
+
+  await until(() => shownTitles(document, "inbox").includes("New article"), "the new tab to show");
+});
+
+test("a tab closed elsewhere disappears", async () => {
+  const tab = fake.addTab({ title: "Old tab" });
+  const document = await openDashboard();
+
+  await fake.chrome.tabs.remove(tab.id);
+
+  await until(() => !shownTitles(document, "inbox").includes("Old tab"), "the closed tab to go");
+});
+
+test("a tab regrouped elsewhere moves to its new column", async () => {
+  const tab = fake.addTab({ title: "Draft" });
+  fake.addGroup({ tabIds: [tab.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+
+  await fake.chrome.tabs.ungroup(tab.id);
+
+  await until(() => shownTitles(document, "inbox").includes("Draft"), "the tab to move to the inbox");
+  assert.deepEqual(shownTitles(document, "do"), []);
+});
+
+test("a group renamed to a quadrant label moves its tabs there", async () => {
+  const tab = fake.addTab({ title: "Reading" });
+  const group = fake.addGroup({ tabIds: [tab.id], title: "Research" });
+  const document = await openDashboard();
+
+  await fake.chrome.tabGroups.update(group.id, { title: "📅 Schedule" });
+
+  await until(() => shownTitles(document, "schedule").includes("Reading"), "the tab to move to Schedule");
+  assert.deepEqual(shownTitles(document, "inbox"), []);
+});
+
+test("renaming a label updates the column heading", async () => {
+  const document = await openDashboard();
+
+  await fake.chrome.storage.sync.set({ labels: { schedule: "Later" } });
+
+  const heading = () => section(document, "schedule").querySelector(".label").textContent;
+  await until(() => heading() === "Later", "the new label");
+});
+
+test("a tab dragged to another window updates its window badge", async () => {
+  fake.addTab({ windowId: 1 });
+  const dragged = fake.addTab({ windowId: 2 });
+  const document = await openDashboard();
+  assert.deepEqual(windowBadges(document, "inbox"), ["Window 1", "Window 2"]);
+
+  fake.moveTabToWindow(dragged.id, 1);
+
+  await until(() => windowBadges(document, "inbox").every((badge) => badge === null), "the badges to go");
+});
+
+test("a burst of tab changes is drawn in one pass", async () => {
+  const document = await openDashboard();
+  const queriesBefore = fake.calls("tabs.query");
+
+  for (let i = 1; i <= 5; i++) fake.addTab({ title: `Restored ${i}` });
+  await until(() => shownTitles(document, "inbox").length === 5, "the restored tabs to show");
+  await settle();
+
+  assert.equal(fake.calls("tabs.query") - queriesBefore, 1);
+});
+
+test("a failed refresh shows an error and later refreshes still work", async () => {
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+
+  fake.failNext("tabs.query", new Error("Tabs cannot be queried right now."));
+  fake.addTab({ title: "First" });
+  await until(() => status.textContent !== "", "an error message");
+  assert.equal(status.textContent, "Tabs cannot be queried right now.");
+  assert.ok(status.classList.contains("error"));
+
+  fake.addTab({ title: "Second" });
+  await until(() => shownTitles(document, "inbox").length === 2, "both tabs to show");
+});
