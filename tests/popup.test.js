@@ -178,3 +178,26 @@ test("the popup shows saved labels on its buttons and in its messages", async ()
   await until(() => status.textContent !== "", "a status message");
   assert.equal(status.textContent, "Moved to Today");
 });
+
+test("buttons show their bound shortcuts, and unbound ones show none", async () => {
+  fake.setShortcut("quadrant-schedule", "");
+  fake.setShortcut("quadrant-remove", "Alt+Shift+0");
+  fake.addTab({ active: true });
+
+  const document = await openPopup();
+
+  const shortcutOf = (element) => element.querySelector(".shortcut").textContent;
+  assert.equal(shortcutOf(quadrantButton(document, "do")), "Alt+Shift+1");
+  assert.equal(shortcutOf(quadrantButton(document, "schedule")), "");
+  assert.equal(shortcutOf(document.getElementById("remove")), "Alt+Shift+0");
+});
+
+test("the Settings link opens the options page", async () => {
+  fake.addTab({ active: true });
+  const document = await openPopup();
+
+  document.getElementById("settings").click();
+  await until(() => fake.optionsPageOpens() > 0, "the options page");
+
+  assert.equal(fake.optionsPageOpens(), 1);
+});

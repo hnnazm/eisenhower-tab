@@ -1,4 +1,4 @@
-import { QUADRANTS, loadQuadrants } from "../config.js";
+import { QUADRANTS, REMOVE_ACTION_ID, loadQuadrants, quadrantActionId } from "../config.js";
 import {
   countTabsByQuadrant,
   getTabQuadrant,
@@ -21,7 +21,7 @@ const quadrantButtons = Object.values(QUADRANTS).map((quadrant) => {
   const button = document.createElement("button");
   button.className = "quadrant";
   button.dataset.key = quadrant.key;
-  button.append(span("label", ""), span("sub", quadrant.subtitle), span("count", "0"));
+  button.append(span("label", ""), span("sub", quadrant.subtitle), span("count", "0"), span("shortcut", ""));
   document.getElementById("grid").append(button);
   return button;
 });
@@ -35,6 +35,7 @@ async function currentTab() {
 // is only touched once all reads are done.
 async function render() {
   const quadrants = await loadQuadrants();
+  const shortcutOf = new Map((await chrome.commands.getAll()).map((command) => [command.name, command.shortcut]));
   const tab = await currentTab();
   const counts = await countTabsByQuadrant(tab.windowId);
   const currentKey = await getTabQuadrant(tab);
@@ -42,10 +43,12 @@ async function render() {
     const isCurrent = button.dataset.key === currentKey;
     button.querySelector(".label").textContent = quadrants[button.dataset.key].title;
     button.querySelector(".count").textContent = String(counts[button.dataset.key]);
+    button.querySelector(".shortcut").textContent = shortcutOf.get(quadrantActionId(button.dataset.key)) ?? "";
     button.classList.toggle("current", isCurrent);
     button.setAttribute("aria-pressed", String(isCurrent));
   }
   removeButton.disabled = currentKey === null;
+  removeButton.querySelector(".shortcut").textContent = shortcutOf.get(REMOVE_ACTION_ID) ?? "";
   titleElement.textContent = tab.title || "Current tab";
 }
 
@@ -83,5 +86,7 @@ removeButton.addEventListener("click", () =>
     return removedKey ? `Removed from ${(await loadQuadrants())[removedKey].title}` : "Not in a quadrant";
   })
 );
+
+document.getElementById("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 render();
