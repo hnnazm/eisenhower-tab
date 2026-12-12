@@ -26,6 +26,7 @@ body {
 h1 { font-size: 18px; margin: 0; }
 
 #status { color: #7ee787; }
+#status.error { color: #ff7b72; }
 
 #board {
   display: grid;
@@ -107,3 +108,23 @@ h1 { font-size: 18px; margin: 0; }
 
 .title:hover { text-decoration: underline; }
 button:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
+
+.chips { display: flex; gap: 4px; }
+
+.chip {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #5f6368;
+  border-radius: 50%;
+  background: none;
+  color: #c4c7c5;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chip[data-quadrant="do"]:hover, .chip[data-quadrant="do"][aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.chip[data-quadrant="schedule"]:hover, .chip[data-quadrant="schedule"][aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip[data-quadrant="delegate"]:hover, .chip[data-quadrant="delegate"][aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: #111; }
+.chip[data-quadrant="eliminate"]:hover, .chip[data-quadrant="eliminate"][aria-pressed="true"] { background: var(--grey); border-color: var(--grey); color: #111; }

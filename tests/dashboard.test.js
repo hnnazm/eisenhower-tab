@@ -104,3 +104,54 @@ test("clicking a tab's title switches to it", async () => {
 
   assert.ok(fake.tab(target.id).active);
 });
+
+function chip(document, tabId, quadrantKey) {
+  return row(document, tabId).querySelector(`button.chip[data-quadrant="${quadrantKey}"]`);
+}
+
+async function clickAndWaitForStatus(document, button) {
+  const status = document.getElementById("status");
+  status.textContent = "";
+  button.click();
+  await until(() => status.textContent !== "", "a status message");
+  return status;
+}
+
+test("a quadrant chip moves the tab there and says so", async () => {
+  const tab = fake.addTab({ title: "Plan" });
+  const document = await openDashboard();
+
+  const status = await clickAndWaitForStatus(document, chip(document, tab.id, "schedule"));
+
+  assert.equal(status.textContent, "Moved to 📅 Schedule");
+  assert.equal(fake.groupOf(tab.id).title, "📅 Schedule");
+  assert.deepEqual(rows(document, "schedule").map((r) => r.title), ["Plan"]);
+  assert.deepEqual(rows(document, "inbox"), []);
+});
+
+test("the current quadrant's chip is pressed, and clicking it removes the tab", async () => {
+  const tab = fake.addTab({ title: "Invoice" });
+  fake.addGroup({ tabIds: [tab.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  const pressed = () =>
+    [...row(document, tab.id).querySelectorAll('button.chip[aria-pressed="true"]')].map((c) => c.dataset.quadrant);
+  assert.deepEqual(pressed(), ["do"]);
+  assert.equal(chip(document, tab.id, "do").title, "Remove from 🔥 Do Now");
+
+  const status = await clickAndWaitForStatus(document, chip(document, tab.id, "do"));
+
+  assert.equal(status.textContent, "Removed from 🔥 Do Now");
+  assert.equal(fake.groupOf(tab.id), null);
+  assert.deepEqual(pressed(), []);
+});
+
+test("a failed change is shown as an error", async () => {
+  const tab = fake.addTab();
+  const document = await openDashboard();
+  fake.failNext("tabs.group", new Error("Tabs cannot be edited right now (user may be dragging a tab)."));
+
+  const status = await clickAndWaitForStatus(document, chip(document, tab.id, "do"));
+
+  assert.equal(status.textContent, "Tabs cannot be edited right now (user may be dragging a tab).");
+  assert.ok(status.classList.contains("error"));
+});

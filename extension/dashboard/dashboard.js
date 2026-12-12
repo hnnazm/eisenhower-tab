@@ -1,8 +1,10 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
-import { listTabsByQuadrant } from "../quadrants.js";
+import { listTabsByQuadrant, toggleTabQuadrant } from "../quadrants.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
+
+const statusElement = document.getElementById("status");
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -38,13 +40,30 @@ function windowNumbers(tabs) {
   return windowIds.length > 1 ? new Map(windowIds.map((id, index) => [id, index + 1])) : new Map();
 }
 
-function tabRow(tab, windowNumber) {
+// One numbered chip per quadrant, matching the Alt+Shift+1..4 defaults. The
+// tab's current quadrant is pressed; clicking it takes the tab out.
+function quadrantChips(quadrants, currentKey) {
+  const chips = element("span", "chips");
+  Object.values(quadrants).forEach((quadrant, index) => {
+    const isCurrent = quadrant.key === currentKey;
+    const chip = element("button", "chip", String(index + 1));
+    chip.type = "button";
+    chip.dataset.quadrant = quadrant.key;
+    chip.title = `${isCurrent ? "Remove from" : "Move to"} ${quadrant.title}`;
+    chip.setAttribute("aria-pressed", String(isCurrent));
+    chips.append(chip);
+  });
+  return chips;
+}
+
+function tabRow(tab, quadrants, currentKey, windowNumber) {
   const row = element("li", "tab");
   row.dataset.tabId = String(tab.id);
   const title = element("button", "title", tab.title);
   title.type = "button";
   row.append(title, element("span", "host", hostOf(tab.url)));
   if (windowNumber) row.append(element("span", "window", `Window ${windowNumber}`));
+  row.append(quadrantChips(quadrants, currentKey));
   return row;
 }
 
@@ -67,7 +86,26 @@ async function render() {
     section.querySelector(".label").textContent = columns[key].title;
     section.querySelector(".sub").textContent = columns[key].subtitle;
     section.querySelector(".count").textContent = String(tabs.length);
-    section.querySelector(".tabs").replaceChildren(...tabs.map((tab) => tabRow(tab, windowNumberOf.get(tab.windowId))));
+    section
+      .querySelector(".tabs")
+      .replaceChildren(...tabs.map((tab) => tabRow(tab, quadrants, key, windowNumberOf.get(tab.windowId))));
+  }
+}
+
+function showStatus(message, { isError = false } = {}) {
+  statusElement.textContent = message;
+  statusElement.classList.toggle("error", isError);
+}
+
+// Runs a change, then redraws and reports it. Chrome rejects changes it can't
+// make right now (e.g. mid tab-drag); say so.
+async function act(change) {
+  try {
+    const message = await change();
+    await render();
+    showStatus(message);
+  } catch (error) {
+    showStatus(error.message, { isError: true });
   }
 }
 
@@ -76,6 +114,14 @@ document.getElementById("board").addEventListener("click", (event) => {
   const tab = shownTabs.get(Number(button?.closest("li.tab")?.dataset.tabId));
   if (!tab) return;
   if (button.classList.contains("title")) focusTab(tab);
+  if (button.classList.contains("chip")) {
+    const key = button.dataset.quadrant;
+    act(async () => {
+      const result = await toggleTabQuadrant(tab.id, key);
+      const { title } = (await loadQuadrants())[key];
+      return result === "removed" ? `Removed from ${title}` : `Moved to ${title}`;
+    });
+  }
 });
 
 render();
