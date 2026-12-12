@@ -299,6 +299,17 @@ body.keys-asleep .tab:not(:hover) .actions {
   min-height: 52px;
 }
 
+/* Drawn at 16px from a 32px source, so it stays sharp on dense screens. */
+.favicon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.favicon.missing {
+  visibility: hidden;
+}
+
 .focus-mark {
   flex: none;
   padding: 2px 8px;

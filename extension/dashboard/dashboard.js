@@ -143,9 +143,24 @@ function quadrantChips(quadrants, currentKey) {
   return chips;
 }
 
+// The page's icon from Chrome's own favicon cache, so nothing is fetched from
+// the site. An icon that can't load keeps its space, so titles stay in line.
+function favicon(pageUrl) {
+  const image = document.createElement("img");
+  image.className = "favicon";
+  image.alt = "";
+  image.addEventListener("error", () => image.classList.add("missing"));
+  const source = new URL(chrome.runtime.getURL("_favicon/"));
+  source.searchParams.set("pageUrl", pageUrl);
+  source.searchParams.set("size", "32");
+  image.src = source.href;
+  return image;
+}
+
 function tabRow(tab, quadrants, currentKey, { windowNumber, isFocus }) {
   const row = element("li", "tab");
   row.dataset.tabId = String(tab.id);
+  row.append(favicon(tab.url ?? tab.pendingUrl ?? ""));
   if (isFocus) {
     row.classList.add("focus");
     row.append(element("span", "focus-mark", "Focus"));

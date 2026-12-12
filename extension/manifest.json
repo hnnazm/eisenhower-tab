@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Categorize your tabs into the Eisenhower Matrix (Do / Schedule / Delegate / Eliminate) using native Chrome tab groups.",
   "minimum_chrome_version": "92",
-  "permissions": ["tabs", "tabGroups", "contextMenus", "storage"],
+  "permissions": ["tabs", "tabGroups", "contextMenus", "storage", "favicon"],
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {

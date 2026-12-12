@@ -66,7 +66,7 @@ test("the remove command is declared without a suggested key, keeping suggestion
 });
 
 test("manifest asks only for the permissions the extension uses", () => {
-  assert.deepEqual([...manifest.permissions].sort(), ["contextMenus", "storage", "tabGroups", "tabs"]);
+  assert.deepEqual([...manifest.permissions].sort(), ["contextMenus", "favicon", "storage", "tabGroups", "tabs"]);
 });
 
 test("the dashboard is Chrome's new tab page", () => {

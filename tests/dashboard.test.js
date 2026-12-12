@@ -79,7 +79,7 @@ test("titles render as text, never as HTML", async () => {
   const document = await openDashboard();
 
   assert.equal(rows(document, "inbox")[0].title, hostileTitle);
-  assert.equal(document.querySelector("#board img"), null);
+  assert.equal(document.querySelector("#board img:not(.favicon)"), null);
 });
 
 function windowBadges(document, key) {
@@ -795,4 +795,35 @@ test("opening the Inbox leaves a cursor that's already on a tab where it is", as
   press(document, "i");
 
   assert.equal(cursorTitle(document), "Deck");
+});
+
+test("each row shows its page's icon from Chrome's favicon cache", async () => {
+  const deck = fake.addTab({ title: "Deck", url: "https://docs.example.org/deck?id=7" });
+  const notes = fake.addTab({ title: "Notes", url: "https://notes.example.org/" });
+  fake.addGroup({ tabIds: [deck.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  press(document, "i");
+
+  for (const tab of [deck, notes]) {
+    const icon = row(document, tab.id).firstElementChild;
+    assert.ok(icon.matches("img.favicon"), `${tab.title}: the icon leads the row`);
+    assert.equal(icon.alt, "");
+    const [path, query] = icon.src.split("?");
+    assert.equal(path, "chrome-extension://fake/_favicon/");
+    const parameters = new URLSearchParams(query);
+    assert.equal(parameters.get("pageUrl"), tab.url);
+    assert.equal(parameters.get("size"), "32");
+  }
+});
+
+test("an icon that can't load leaves its space blank", async () => {
+  const deck = fake.addTab({ title: "Deck" });
+  fake.addGroup({ tabIds: [deck.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  const icon = row(document, deck.id).querySelector(".favicon");
+  assert.ok(!icon.classList.contains("missing"));
+
+  icon.dispatchEvent(new document.defaultView.Event("error"));
+
+  assert.ok(icon.classList.contains("missing"));
 });
