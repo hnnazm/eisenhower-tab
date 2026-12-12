@@ -1,15 +1,20 @@
 // Eisenhower Matrix quadrants, backed by native tab groups. The groups are the
-// only state: a tab's quadrant is whichever quadrant its group's title matches.
-import { QUADRANTS } from "./config.js";
+// only state: a tab's quadrant is whichever quadrant's label its group's title
+// matches.
+import { loadQuadrants } from "./config.js";
 
-function quadrantKeyForTitle(title) {
-  return Object.keys(QUADRANTS).find((key) => QUADRANTS[key].title === title) ?? null;
+function quadrantKeyForTitle(quadrants, title) {
+  return Object.keys(quadrants).find((key) => quadrants[key].title === title) ?? null;
+}
+
+async function quadrantOfTab(quadrants, tab) {
+  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return null;
+  const group = await chrome.tabGroups.get(tab.groupId);
+  return quadrantKeyForTitle(quadrants, group.title);
 }
 
 export async function getTabQuadrant(tab) {
-  if (tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE) return null;
-  const group = await chrome.tabGroups.get(tab.groupId);
-  return quadrantKeyForTitle(group.title);
+  return quadrantOfTab(await loadQuadrants(), tab);
 }
 
 // Joins the window's existing group for the quadrant, or creates it.
@@ -25,12 +30,13 @@ async function addTabToQuadrant(tab, quadrant) {
 
 // Moves the tab into the quadrant, or takes it out if it is already there.
 export async function toggleTabQuadrant(tabId, quadrantKey) {
+  const quadrants = await loadQuadrants();
   const tab = await chrome.tabs.get(tabId);
-  if ((await getTabQuadrant(tab)) === quadrantKey) {
+  if ((await quadrantOfTab(quadrants, tab)) === quadrantKey) {
     await chrome.tabs.ungroup(tab.id);
     return "removed";
   }
-  await addTabToQuadrant(tab, QUADRANTS[quadrantKey]);
+  await addTabToQuadrant(tab, quadrants[quadrantKey]);
   return "added";
 }
 
@@ -46,9 +52,10 @@ export async function removeTabFromQuadrant(tabId) {
 // Number of tabs in each quadrant of the window, keyed by quadrant. Tabs in
 // groups that aren't quadrants are not counted.
 export async function countTabsByQuadrant(windowId) {
-  const counts = Object.fromEntries(Object.keys(QUADRANTS).map((key) => [key, 0]));
+  const quadrants = await loadQuadrants();
+  const counts = Object.fromEntries(Object.keys(quadrants).map((key) => [key, 0]));
   const groups = await chrome.tabGroups.query({ windowId });
-  const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(group.title)]));
+  const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(quadrants, group.title)]));
   for (const tab of await chrome.tabs.query({ windowId })) {
     const quadrantKey = quadrantByGroupId.get(tab.groupId);
     if (quadrantKey) counts[quadrantKey] += 1;

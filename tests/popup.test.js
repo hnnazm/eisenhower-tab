@@ -165,3 +165,16 @@ test("a failed change is shown as an error, and the next success clears it", asy
   await until(() => status.textContent.startsWith("Moved"), "a success message");
   assert.ok(!status.classList.contains("error"));
 });
+
+test("the popup shows saved labels on its buttons and in its messages", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  fake.addTab({ active: true });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  assert.equal(quadrantButton(document, "do").querySelector(".label").textContent, "Today");
+
+  quadrantButton(document, "do").click();
+  await until(() => status.textContent !== "", "a status message");
+  assert.equal(status.textContent, "Moved to Today");
+});

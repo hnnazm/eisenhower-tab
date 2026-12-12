@@ -114,3 +114,31 @@ test("tabs in user-made groups aren't counted", async () => {
 
   assert.deepEqual(counts, { do: 0, schedule: 0, delegate: 0, eliminate: 0 });
 });
+
+test("toggling creates the group under the saved label", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  const tab = fake.addTab();
+
+  await toggleTabQuadrant(tab.id, "do");
+
+  assert.equal(fake.groupOf(tab.id).title, "Today");
+  assert.equal(fake.groupOf(tab.id).color, "red");
+});
+
+test("a group titled with the saved label is recognised as that quadrant", async () => {
+  await fake.chrome.storage.sync.set({ labels: { schedule: "Later" } });
+  const tab = fake.addTab();
+  fake.addGroup({ tabIds: [tab.id], title: "Later", color: "blue" });
+
+  assert.deepEqual(await countTabsByQuadrant(1), { do: 0, schedule: 1, delegate: 0, eliminate: 0 });
+  assert.equal(await toggleTabQuadrant(tab.id, "schedule"), "removed");
+});
+
+test("a blank saved label falls back to the default", async () => {
+  await fake.chrome.storage.sync.set({ labels: { do: "   " } });
+  const tab = fake.addTab();
+
+  await toggleTabQuadrant(tab.id, "do");
+
+  assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
+});

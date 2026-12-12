@@ -26,6 +26,8 @@ export function createFakeChrome() {
   let lastFocusedWindowId = 1;
   const failures = new Map();
   const menuItems = new Map();
+  const syncStorage = new Map();
+  const pendingEvents = [];
   const menuErrors = [];
 
   async function call(name, operation) {
@@ -73,6 +75,29 @@ export function createFakeChrome() {
     if (query.windowId !== undefined && group.windowId !== query.windowId) return false;
     if (query.title !== undefined && group.title !== query.title) return false;
     return true;
+  }
+
+  function readStorage(keys) {
+    const wanted = keys === null || keys === undefined ? [...syncStorage.keys()] : [].concat(keys);
+    return Object.fromEntries(
+      wanted.filter((key) => syncStorage.has(key)).map((key) => [key, structuredClone(syncStorage.get(key))])
+    );
+  }
+
+  // Applies the writes, then fires storage.onChanged without waiting for its
+  // listeners, as Chrome does. fake.settle() waits for them.
+  function writeStorage(entries) {
+    const changes = {};
+    for (const [key, newValue] of entries) {
+      changes[key] = { oldValue: structuredClone(syncStorage.get(key)) };
+      if (newValue === undefined) {
+        syncStorage.delete(key);
+      } else {
+        syncStorage.set(key, structuredClone(newValue));
+        changes[key].newValue = structuredClone(newValue);
+      }
+    }
+    pendingEvents.push(chrome.storage.onChanged.dispatch(changes, "sync"));
   }
 
   function createGroup(windowId) {
@@ -136,6 +161,15 @@ export function createFakeChrome() {
       onInstalled: createEvent()
     },
 
+    storage: {
+      sync: {
+        get: (keys) => call("storage.sync.get", () => readStorage(keys)),
+        set: (items) => call("storage.sync.set", () => writeStorage(Object.entries(items))),
+        remove: (keys) => call("storage.sync.remove", () => writeStorage([].concat(keys).map((key) => [key, undefined])))
+      },
+      onChanged: createEvent()
+    },
+
     // Like Chrome, a duplicate id is reported as an error rather than ignored.
     contextMenus: {
       create(properties) {
@@ -193,6 +227,11 @@ export function createFakeChrome() {
     groupOf: (tabId) => {
       const { groupId } = requireTab(tabId);
       return groupId === TAB_GROUP_ID_NONE ? null : { ...requireGroup(groupId) };
+    },
+
+    // Waits for every storage.onChanged listener fired so far to finish.
+    async settle() {
+      while (pendingEvents.length) await pendingEvents.shift();
     },
 
     focusWindow(windowId) {

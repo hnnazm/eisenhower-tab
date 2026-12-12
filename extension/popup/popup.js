@@ -1,4 +1,4 @@
-import { QUADRANTS } from "../config.js";
+import { QUADRANTS, loadQuadrants } from "../config.js";
 import {
   countTabsByQuadrant,
   getTabQuadrant,
@@ -21,7 +21,7 @@ const quadrantButtons = Object.values(QUADRANTS).map((quadrant) => {
   const button = document.createElement("button");
   button.className = "quadrant";
   button.dataset.key = quadrant.key;
-  button.append(span("label", quadrant.title), span("sub", quadrant.subtitle), span("count", "0"));
+  button.append(span("label", ""), span("sub", quadrant.subtitle), span("count", "0"));
   document.getElementById("grid").append(button);
   return button;
 });
@@ -34,11 +34,13 @@ async function currentTab() {
 // Redraws everything from the tab groups, which are the only state. The DOM
 // is only touched once all reads are done.
 async function render() {
+  const quadrants = await loadQuadrants();
   const tab = await currentTab();
   const counts = await countTabsByQuadrant(tab.windowId);
   const currentKey = await getTabQuadrant(tab);
   for (const button of quadrantButtons) {
     const isCurrent = button.dataset.key === currentKey;
+    button.querySelector(".label").textContent = quadrants[button.dataset.key].title;
     button.querySelector(".count").textContent = String(counts[button.dataset.key]);
     button.classList.toggle("current", isCurrent);
     button.setAttribute("aria-pressed", String(isCurrent));
@@ -65,20 +67,20 @@ async function act(change) {
 }
 
 for (const button of quadrantButtons) {
-  const quadrant = QUADRANTS[button.dataset.key];
+  const key = button.dataset.key;
   button.addEventListener("click", () =>
-    act(async (tab) =>
-      (await toggleTabQuadrant(tab.id, quadrant.key)) === "removed"
-        ? `Removed from ${quadrant.title}`
-        : `Moved to ${quadrant.title}`
-    )
+    act(async (tab) => {
+      const result = await toggleTabQuadrant(tab.id, key);
+      const { title } = (await loadQuadrants())[key];
+      return result === "removed" ? `Removed from ${title}` : `Moved to ${title}`;
+    })
   );
 }
 
 removeButton.addEventListener("click", () =>
   act(async (tab) => {
     const removedKey = await removeTabFromQuadrant(tab.id);
-    return removedKey ? `Removed from ${QUADRANTS[removedKey].title}` : "Not in a quadrant";
+    return removedKey ? `Removed from ${(await loadQuadrants())[removedKey].title}` : "Not in a quadrant";
   })
 );
 
