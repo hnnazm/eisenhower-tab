@@ -6,7 +6,7 @@ Each release's section here becomes its release notes. Versions follow
 
 ## [1.0.0] - 2026-12-12
 
-The first release: sort your tabs into the Eisenhower Matrix with Chrome's own tab groups.
+The first release: sort your tabs into the Eisenhower Matrix with Chrome's own tab groups. Requires Chrome 104 or later.
 
 ### Added
 
