@@ -158,12 +158,31 @@ export function createFakeChrome() {
           openedUrls.push(url);
         }),
 
+      update: (tabId, { active }) =>
+        call("tabs.update", () => {
+          const tab = requireTab(tabId);
+          if (active) {
+            for (const other of tabs.values()) {
+              if (other.windowId === tab.windowId) other.active = false;
+            }
+            tab.active = true;
+          }
+          return { ...tab };
+        }),
+
       ungroup: (tabIds) =>
         call("tabs.ungroup", () => {
           for (const tab of [].concat(tabIds).map(requireTab)) {
             tab.groupId = TAB_GROUP_ID_NONE;
           }
           pruneEmptyGroups();
+        })
+    },
+
+    windows: {
+      update: (windowId, { focused }) =>
+        call("windows.update", () => {
+          if (focused) lastFocusedWindowId = windowId;
         })
     },
 
@@ -191,6 +210,7 @@ export function createFakeChrome() {
 
     runtime: {
       onInstalled: createEvent(),
+      getURL: (path) => `chrome-extension://fake/${path}`,
       openOptionsPage: () =>
         call("runtime.openOptionsPage", () => {
           optionsPageOpens += 1;
@@ -288,6 +308,8 @@ export function createFakeChrome() {
     focusWindow(windowId) {
       lastFocusedWindowId = windowId;
     },
+
+    focusedWindow: () => lastFocusedWindowId,
 
     // The next call to the named API method (e.g. "tabs.group") rejects with error.
     failNext(name, error) {

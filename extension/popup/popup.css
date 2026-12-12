@@ -106,7 +106,9 @@ footer {
 #status { color: #7ee787; min-height: 1em; }
 #status.error { color: #ff7b72; }
 
-#settings {
+nav { display: flex; gap: 12px; }
+
+.link {
   border: none;
   background: none;
   padding: 0;
@@ -115,5 +117,5 @@ footer {
   cursor: pointer;
 }
 
-#settings:hover { text-decoration: underline; }
-#settings:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }
+.link:hover { text-decoration: underline; }
+.link:focus-visible { outline: 2px solid #f1f1f1; outline-offset: 2px; }

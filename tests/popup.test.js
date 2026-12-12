@@ -201,3 +201,26 @@ test("the Settings link opens the options page", async () => {
 
   assert.equal(fake.optionsPageOpens(), 1);
 });
+
+test("the Dashboard link opens the dashboard", async () => {
+  fake.addTab({ active: true });
+  const document = await openPopup();
+
+  document.getElementById("dashboard").click();
+  await until(() => fake.openedUrls().length > 0, "a new tab");
+
+  assert.deepEqual(fake.openedUrls(), ["chrome-extension://fake/dashboard/dashboard.html"]);
+});
+
+test("the Dashboard link switches to a dashboard that's already open", async () => {
+  fake.addTab({ windowId: 1, active: true });
+  fake.addTab({ windowId: 2, active: true });
+  const dashboard = fake.addTab({ windowId: 2, url: "chrome-extension://fake/dashboard/dashboard.html" });
+  const document = await openPopup();
+
+  document.getElementById("dashboard").click();
+  await until(() => fake.focusedWindow() === 2, "the dashboard's window to focus");
+
+  assert.ok(fake.tab(dashboard.id).active);
+  assert.deepEqual(fake.openedUrls(), []);
+});

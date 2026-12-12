@@ -87,6 +87,21 @@ removeButton.addEventListener("click", () =>
   })
 );
 
+// Switches to the dashboard if it is already open, so clicks don't pile up
+// duplicate dashboards.
+async function openDashboard() {
+  const url = chrome.runtime.getURL("dashboard/dashboard.html");
+  const existing = (await chrome.tabs.query({})).find((tab) => tab.url === url);
+  if (!existing) {
+    await chrome.tabs.create({ url });
+    return;
+  }
+  await chrome.tabs.update(existing.id, { active: true });
+  await chrome.windows.update(existing.windowId, { focused: true });
+}
+
+document.getElementById("dashboard").addEventListener("click", openDashboard);
+
 document.getElementById("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 render();
