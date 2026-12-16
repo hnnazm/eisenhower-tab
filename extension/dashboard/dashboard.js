@@ -455,17 +455,26 @@ function visibleRows() {
   return [...board.querySelectorAll("li.tab")].filter((row) => !row.closest("[hidden]"));
 }
 
-// The keyboard cursor is the focused row: J and K move it through the rows on
-// screen in reading order, across quadrants. With no cursor, as after a click
-// on the page, they first bring it back where it was.
-function moveCursor(step) {
+// The first row of each quadrant on screen that has tabs, in reading order.
+function quadrantStarts() {
+  const rows = visibleRows();
+  return rows.filter((row, index) => row.parentElement !== rows[index - 1]?.parentElement);
+}
+
+// The keyboard cursor is the focused row. It moves `step` stops through
+// `stops`, rows on screen in reading order, counting from the last stop at or
+// before the cursor: J and K step through every row, across quadrants, and ⇧J
+// and ⇧K through each quadrant's first row. With no cursor, as after a click
+// on the page, a move first brings it back where it was.
+function moveCursor(stops, step) {
   const rows = visibleRows();
   const index = rows.indexOf(document.activeElement?.closest("li.tab"));
   if (index < 0) {
     restoreCursor();
     if (document.activeElement?.closest("li.tab")) return;
   }
-  rows[Math.min(Math.max(index + step, 0), rows.length - 1)]?.querySelector(".title").focus();
+  const at = stops.findLastIndex((stop) => rows.indexOf(stop) <= index);
+  stops[Math.min(Math.max(at + step, 0), stops.length - 1)]?.querySelector(".title").focus();
 }
 
 // Chrome gives a new tab's address bar the focus, so keys go there until the
@@ -508,10 +517,16 @@ function withCursorTab(action) {
 const KEY_ACTIONS = {
   Escape: escape,
   "?": () => showKeyHelp(keyHelp.hidden),
-  j: () => moveCursor(1),
-  k: () => moveCursor(-1),
+  j: () => moveCursor(visibleRows(), 1),
+  k: () => moveCursor(visibleRows(), -1),
   i: toggleInbox,
   x: () => withCursorTab(closeTab)
+};
+
+// Held with ⇧, J and K move a whole quadrant.
+const SHIFTED_KEY_ACTIONS = {
+  j: () => moveCursor(quadrantStarts(), 1),
+  k: () => moveCursor(quadrantStarts(), -1)
 };
 
 // Digits are read by physical key, so 1–4 work on every keyboard layout.
@@ -530,7 +545,11 @@ function keyAction(event) {
   if (event.key === "Enter") {
     return document.activeElement?.classList.contains("title") ? () => openTab(cursorTab()) : undefined;
   }
-  return KEY_ACTIONS[event.key];
+  // Letters are read without their case, so Caps Lock changes nothing and ⇧
+  // is what makes ⇧J and ⇧K. A key typed with ⇧, like ?, keeps its own name.
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (event.shiftKey) return SHIFTED_KEY_ACTIONS[key] ?? KEY_ACTIONS[event.key];
+  return KEY_ACTIONS[key];
 }
 
 document.addEventListener("keydown", (event) => {

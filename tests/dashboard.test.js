@@ -451,6 +451,72 @@ test("J and K move the cursor through the tabs, across quadrants", async () => {
   assert.equal(cursorTitle(document), "Plan");
 });
 
+// Two tabs in Do Now and in Schedule, one in Delegate.
+function fileTabsInThreeQuadrants() {
+  const groups = [
+    ["🔥 Do Now", "red", ["Deck", "Notes"]],
+    ["📅 Schedule", "blue", ["Plan", "Roadmap"]],
+    ["👥 Delegate", "yellow", ["Expenses"]]
+  ];
+  for (const [title, color, tabTitles] of groups) {
+    const tabs = tabTitles.map((tabTitle) => fake.addTab({ title: tabTitle }));
+    fake.addGroup({ tabIds: tabs.map((tab) => tab.id), title, color });
+  }
+}
+
+test("⇧J and ⇧K move the cursor to the first tab of the next or previous quadrant", async () => {
+  fileTabsInThreeQuadrants();
+  const document = await openDashboard();
+
+  press(document, "J", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Plan");
+  press(document, "J", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Expenses");
+  press(document, "K", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Plan");
+  press(document, "j");
+  press(document, "K", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Deck");
+});
+
+test("⇧J skips empty and hidden quadrants, ends at the open Inbox, and doesn't wrap", async () => {
+  const deck = fake.addTab({ title: "Deck" });
+  const ad = fake.addTab({ title: "Ad" });
+  fake.addTab({ title: "Article" });
+  fake.addGroup({ tabIds: [deck.id], title: "🔥 Do Now", color: "red" });
+  fake.addGroup({ tabIds: [ad.id], title: "🗑️ Eliminate", color: "grey" });
+  const document = await openDashboard();
+  const pressShifted = (key) => press(document, key, { shiftKey: true });
+
+  pressShifted("J");
+  assert.equal(cursorTitle(document), "Ad");
+  pressShifted("J");
+  assert.equal(cursorTitle(document), "Ad", "the hidden Inbox is skipped");
+
+  press(document, "i");
+  pressShifted("J");
+  assert.equal(cursorTitle(document), "Article");
+  pressShifted("J");
+  assert.equal(cursorTitle(document), "Article");
+
+  pressShifted("K");
+  pressShifted("K");
+  pressShifted("K");
+  assert.equal(cursorTitle(document), "Deck");
+});
+
+test("with Caps Lock on, letter keys work as they do without it", async () => {
+  fileTabsInThreeQuadrants();
+  const document = await openDashboard();
+
+  press(document, "J");
+  assert.equal(cursorTitle(document), "Notes");
+  press(document, "K");
+  assert.equal(cursorTitle(document), "Deck");
+  press(document, "I");
+  assert.equal(section(document, "inbox").hidden, false);
+});
+
 test("Enter opens the tab under the cursor", async () => {
   fake.addTab({ windowId: 2, active: true });
   const [, plan] = fileOneTabEach();
@@ -654,7 +720,7 @@ test("? lists every key, and Esc hides the list", async () => {
   press(document, "?");
   assert.equal(help.hidden, false);
   const keys = [...help.querySelectorAll("dt")].map((dt) => dt.textContent);
-  assert.deepEqual(keys, ["J K", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
+  assert.deepEqual(keys, ["J K", "⇧J ⇧K", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
 
   pressDigit(document, 3, { shiftKey: true });
   press(document, "Escape");
@@ -720,6 +786,18 @@ test("with no cursor, J and K bring it back to its tab instead of starting over"
   press(document, "j");
 
   assert.equal(cursorTitle(document), "Expenses");
+});
+
+test("with no cursor, ⇧J brings it back to its tab instead of moving", async () => {
+  fileTabsInThreeQuadrants();
+  const document = await openDashboard();
+  press(document, "J", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Plan");
+
+  document.activeElement.blur();
+  press(document, "J", { shiftKey: true });
+
+  assert.equal(cursorTitle(document), "Plan");
 });
 
 test("opening a tab closes the dashboard", async () => {
