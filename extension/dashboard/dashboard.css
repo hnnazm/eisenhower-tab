@@ -310,6 +310,29 @@ body.keys-asleep .tab:not(:hover) .actions {
   visibility: hidden;
 }
 
+/* While jumping, a row's label covers its favicon, so titles stay where they
+   are. It takes the keyboard cursor's blue, since it marks where the cursor
+   can go; keys already typed turn muted. */
+.jump-label {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-color: var(--ring);
+  color: var(--link);
+  font-size: 12px;
+  transform: translateY(-50%);
+}
+
+.jump-label .typed {
+  color: var(--muted);
+}
+
 .focus-mark {
   flex: none;
   padding: 2px 8px;

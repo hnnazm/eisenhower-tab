@@ -1,5 +1,6 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
 import { listTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../quadrants.js";
+import { DEFAULT_JUMP_KEYS, jumpLabels } from "../jump-keys.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
@@ -257,6 +258,7 @@ async function render() {
   noFocus.hidden = Boolean(focus);
   showNoFocusMessage();
   restoreCursor();
+  drawJumpLabels();
 }
 
 function rowOf(tabId) {
@@ -514,11 +516,90 @@ function withCursorTab(action) {
   if (tab) action(tab);
 }
 
+// ---- Jumping ------------------------------------------------------------
+
+// While jumping, the label of each row in view, by tab id, and the keys typed
+// so far.
+let jump = null;
+
+// Whether any of the row shows, within its list's scrolled view and the window.
+function inView(row) {
+  const box = row.getBoundingClientRect();
+  const list = row.parentElement.getBoundingClientRect();
+  return box.bottom > Math.max(list.top, 0) && box.top < Math.min(list.bottom, document.defaultView.innerHeight);
+}
+
+// Shows the labels that begin with the keys typed so far, with those keys
+// marked.
+function drawJumpLabels() {
+  for (const label of board.querySelectorAll(".jump-label")) label.remove();
+  if (!jump) return;
+  for (const [tabId, label] of jump.labels) {
+    if (!label.startsWith(jump.typed)) continue;
+    const keycap = element("kbd", "jump-label");
+    keycap.setAttribute("aria-hidden", "true");
+    keycap.append(element("span", "typed", jump.typed.toUpperCase()), label.slice(jump.typed.length).toUpperCase());
+    rowOf(tabId)?.append(keycap);
+  }
+}
+
+// F labels each row in view, in reading order. With no row in view there is
+// nothing to jump to.
+function startJump() {
+  const rows = visibleRows().filter(inView);
+  if (rows.length === 0) return;
+  const labels = jumpLabels(DEFAULT_JUMP_KEYS, rows.length);
+  jump = { labels: new Map(labels.map((label, index) => [rows[index].dataset.tabId, label])), typed: "" };
+  drawJumpLabels();
+  showStatus("Type a label to jump to its tab · Esc cancels");
+}
+
+function endJump() {
+  jump = null;
+  drawJumpLabels();
+  showStatus("");
+}
+
+// Turning to the mouse or to another window ends jumping, so a later key
+// press does what it usually does.
+document.addEventListener("click", () => jump && endJump(), true);
+document.defaultView.addEventListener("blur", () => jump && endJump());
+
+// A key typed while jumping: a whole label puts the cursor on its row, and
+// the first key of a two-key label narrows the labels to those it begins.
+function typeJumpKey(key) {
+  const typed = jump.typed + key;
+  const [tabId] = [...jump.labels].find(([, label]) => label === typed) ?? [];
+  if (tabId !== undefined) {
+    endJump();
+    rowOf(tabId)?.querySelector(".title").focus();
+  } else if ([...jump.labels.values()].some((label) => label.startsWith(typed))) {
+    jump.typed = typed;
+    drawJumpLabels();
+  }
+}
+
+// Labels are at most two keys long, so the only key to take back is the first.
+function takeBackJumpKey() {
+  jump.typed = "";
+  drawJumpLabels();
+}
+
+// While jumping, keys type labels and nothing else, so a mistyped key can't
+// file, close or open a tab.
+function jumpKeyAction(event) {
+  if (event.key === "Escape") return endJump;
+  if (event.key === "Backspace") return takeBackJumpKey;
+  if (event.key.length === 1) return () => typeJumpKey(event.key.toLowerCase());
+  return () => {};
+}
+
 const KEY_ACTIONS = {
   Escape: escape,
   "?": () => showKeyHelp(keyHelp.hidden),
   j: () => moveCursor(visibleRows(), 1),
   k: () => moveCursor(visibleRows(), -1),
+  f: startJump,
   i: toggleInbox,
   x: () => withCursorTab(closeTab)
 };
@@ -538,6 +619,7 @@ const QUADRANT_BY_DIGIT = Object.fromEntries(QUADRANT_KEYS.map((key, index) => [
 // any other button it stays that button's.
 function keyAction(event) {
   if (event.ctrlKey || event.altKey || event.metaKey) return undefined;
+  if (jump) return jumpKeyAction(event);
   const quadrantKey = QUADRANT_BY_DIGIT[event.code];
   if (quadrantKey && event.shiftKey) return () => expandQuadrant(quadrantKey);
   if (quadrantKey) return () => withCursorTab((tab) => fileTab(tab, quadrantKey));

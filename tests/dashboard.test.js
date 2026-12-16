@@ -39,7 +39,10 @@ function section(document, key) {
 async function openDashboard() {
   dashboardTab ??= fake.addTab({ title: "Dashboard", url: "chrome-extension://fake/dashboard/dashboard.html" });
   fake.setCurrentTab(dashboardTab.id);
-  const { document } = new JSDOM(readFileSync(dashboardUrl, "utf8")).window;
+  const { window } = new JSDOM(readFileSync(dashboardUrl, "utf8"));
+  const { document } = window;
+  // jsdom lays nothing out, so every box is placed in view, one row tall.
+  window.Element.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 44 });
   globalThis.document = document;
   instance += 1;
   await import(`${new URL("dashboard.js", dashboardUrl).href}?instance=${instance}`);
@@ -720,7 +723,8 @@ test("? lists every key, and Esc hides the list", async () => {
   press(document, "?");
   assert.equal(help.hidden, false);
   const keys = [...help.querySelectorAll("dt")].map((dt) => dt.textContent);
-  assert.deepEqual(keys, ["J K", "⇧J ⇧K", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
+  assert.deepEqual(keys, ["J K", "⇧J ⇧K", "F", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
+  assert.match(document.querySelector(".legend").textContent, /F jump/);
 
   pressDigit(document, 3, { shiftKey: true });
   press(document, "Escape");
@@ -731,6 +735,206 @@ test("? lists every key, and Esc hides the list", async () => {
 
   document.getElementById("key-help-toggle").click();
   assert.equal(help.hidden, false);
+});
+
+// The jump label on each row that has one, as [title, label].
+function shownJumpLabels(document) {
+  return [...document.querySelectorAll("li.tab")]
+    .filter((row) => row.querySelector(".jump-label"))
+    .map((row) => [row.querySelector(".title").textContent, row.querySelector(".jump-label").textContent]);
+}
+
+test("F labels each tab on screen with a home-row key, in reading order", async () => {
+  fileOneTabEach();
+  fake.addTab({ title: "Article" });
+  const document = await openDashboard();
+
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document), [["Deck", "A"], ["Plan", "S"], ["Expenses", "D"]], "not the hidden Inbox");
+
+  press(document, "Escape");
+  press(document, "i");
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document), [
+    ["Deck", "A"],
+    ["Plan", "S"],
+    ["Expenses", "D"],
+    ["Article", "F"]
+  ]);
+});
+
+// Files tabs titled "Tab 1", "Tab 2", … in Do Now.
+function fileInDoNow(count) {
+  const tabs = Array.from({ length: count }, (_, index) => fake.addTab({ title: `Tab ${index + 1}` }));
+  fake.addGroup({ tabIds: tabs.map((tab) => tab.id), title: "🔥 Do Now", color: "red" });
+  return tabs;
+}
+
+test("typing a jump label puts the cursor on its tab without opening it", async () => {
+  const tabs = fileInDoNow(8);
+  const document = await openDashboard();
+  assert.equal(cursorTitle(document), "Tab 1");
+
+  press(document, "f");
+  press(document, "j");
+
+  assert.equal(cursorTitle(document), "Tab 7");
+  assert.deepEqual(shownJumpLabels(document), []);
+  await settle();
+  assert.ok(fake.hasTab(dashboardTab.id));
+  assert.equal(fake.tab(tabs[6].id).active, false);
+});
+
+test("Esc stops jumping and leaves the cursor where it was", async () => {
+  fileInDoNow(3);
+  const document = await openDashboard();
+  pressDigit(document, 1, { shiftKey: true });
+  press(document, "j");
+  press(document, "f");
+
+  press(document, "Escape");
+
+  assert.deepEqual(shownJumpLabels(document), []);
+  assert.equal(cursorTitle(document), "Tab 2");
+  assert.deepEqual(visibleQuadrants(document), ["do"], "the quadrant stays expanded");
+  press(document, "a");
+  assert.equal(cursorTitle(document), "Tab 2", "a label key does nothing once jumping has stopped");
+});
+
+test("after the first key of a two-key label, only the labels it begins stay, and the second key jumps", async () => {
+  fileInDoNow(10);
+  const document = await openDashboard();
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document).slice(7), [["Tab 8", "K"], ["Tab 9", "LA"], ["Tab 10", "LS"]]);
+
+  press(document, "l");
+  assert.deepEqual(shownJumpLabels(document), [["Tab 9", "LA"], ["Tab 10", "LS"]]);
+  const typed = [...document.querySelectorAll(".jump-label .typed")].map((key) => key.textContent);
+  assert.deepEqual(typed, ["L", "L"], "the key already typed is marked");
+
+  press(document, "s");
+  assert.equal(cursorTitle(document), "Tab 10");
+  assert.deepEqual(shownJumpLabels(document), []);
+});
+
+test("Backspace takes back the first key of a two-key label", async () => {
+  fileInDoNow(10);
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "f");
+  press(document, "l");
+
+  press(document, "Backspace");
+
+  assert.equal(shownJumpLabels(document).length, 10);
+  assert.equal(document.querySelector(".jump-label .typed")?.textContent, "");
+  press(document, "a");
+  assert.equal(cursorTitle(document), "Tab 1");
+});
+
+test("while jumping, keys that match no label are ignored and no other action runs", async () => {
+  const [deck] = fileOneTabEach();
+  const document = await openDashboard();
+  press(document, "f");
+
+  press(document, "x");
+  pressDigit(document, 1);
+  press(document, "?");
+  press(document, "Enter");
+  await settle();
+
+  assert.ok(fake.hasTab(deck.id));
+  assert.equal(fake.groupOf(deck.id).title, "🔥 Do Now");
+  assert.equal(document.getElementById("key-help").hidden, true);
+  assert.ok(fake.hasTab(dashboardTab.id));
+  assert.equal(shownJumpLabels(document).length, 3, "still jumping");
+  press(document, "s");
+  assert.equal(cursorTitle(document), "Plan");
+});
+
+test("rows out of view get no label, so the rows in view keep the short labels", async () => {
+  const tabs = fileInDoNow(4);
+  const document = await openDashboard();
+  const placeAt = (node, top, bottom) => (node.getBoundingClientRect = () => ({ top, bottom }));
+  placeAt(section(document, "do").querySelector(".tabs"), 0, 2000);
+  placeAt(row(document, tabs[0].id), -44, 0); // scrolled up out of the list
+  placeAt(row(document, tabs[1].id), 0, 44);
+  placeAt(row(document, tabs[2].id), 724, 768);
+  placeAt(row(document, tabs[3].id), 768, 812); // below the window, which is 768px tall
+
+  press(document, "f");
+
+  assert.deepEqual(shownJumpLabels(document), [["Tab 2", "A"], ["Tab 3", "S"]]);
+});
+
+test("a redraw while jumping keeps each row's label, and new rows get none", async () => {
+  const tabs = fileInDoNow(3);
+  const document = await openDashboard();
+  press(document, "f");
+
+  const added = fake.addTab({ title: "New" });
+  await fake.chrome.tabs.group({ tabIds: [added.id], groupId: fake.groupOf(tabs[0].id).id });
+  await until(() => shownTitles(document, "do").includes("New"), "the redraw");
+
+  assert.deepEqual(shownJumpLabels(document), [["Tab 1", "A"], ["Tab 2", "S"], ["Tab 3", "D"]]);
+  press(document, "s");
+  assert.equal(cursorTitle(document), "Tab 2");
+});
+
+test("a click or leaving the window ends jumping", async () => {
+  fileOneTabEach();
+  fake.addTab({ title: "Article" });
+  const document = await openDashboard();
+  const view = document.defaultView;
+
+  press(document, "f");
+  document.getElementById("inbox-toggle").click();
+  assert.deepEqual(shownJumpLabels(document), []);
+  assert.equal(section(document, "inbox").hidden, false, "the click still does what it does");
+
+  press(document, "f");
+  view.dispatchEvent(new view.FocusEvent("blur"));
+  assert.deepEqual(shownJumpLabels(document), []);
+});
+
+test("F with no tab on screen does nothing", async () => {
+  fake.addTab({ title: "Article" });
+  const document = await openDashboard();
+
+  press(document, "f");
+  press(document, "i");
+
+  assert.equal(section(document, "inbox").hidden, false, "I still opens the Inbox");
+  assert.equal(document.getElementById("status").textContent, "");
+});
+
+test("while jumping, the status line says how to jump and how to cancel", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  const status = document.getElementById("status");
+
+  press(document, "f");
+  assert.equal(status.textContent, "Type a label to jump to its tab · Esc cancels");
+  press(document, "s");
+  assert.equal(status.textContent, "");
+
+  press(document, "f");
+  press(document, "Escape");
+  assert.equal(status.textContent, "");
+});
+
+test("while jumping, keys held with Ctrl, Alt or ⌘ still go to the browser", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+  press(document, "f");
+
+  for (const modifier of ["ctrlKey", "altKey", "metaKey"]) {
+    const event = new document.defaultView.KeyboardEvent("keydown", { key: "s", bubbles: true, cancelable: true, [modifier]: true });
+    document.activeElement.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false, modifier);
+  }
+  assert.equal(cursorTitle(document), "Deck");
+  assert.equal(shownJumpLabels(document).length, 3);
 });
 
 function emptyHint(document, key) {
