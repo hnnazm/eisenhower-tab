@@ -1,7 +1,7 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
 import { listTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../quadrants.js";
 import { DEFAULT_JUMP_KEYS, jumpLabels, loadJumpKeys } from "../jump-keys.js";
-import { matchesSearch } from "../search.js";
+import { matchSearch } from "../search.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
@@ -494,21 +494,47 @@ function matchCount(matches) {
   return `${matches} ${matches === 1 ? "match" : "matches"}`;
 }
 
-// Whether the search matches what the tab's row shows: its title and host.
-function isShownBySearch(tab) {
-  return matchesSearch(searchField.value, { title: tab.title, host: hostOf(tab.url) });
+// Where the search matches what the tab's row shows, its title and host, or
+// null when it doesn't.
+function searchMatch(tab) {
+  return matchSearch(searchField.value, { title: tab.title, host: hostOf(tab.url) });
 }
 
-// Hides the rows whose tabs don't match the search, and counts the rows left
-// in each section and says when none are. Once typing is done, a marker beside
-// the status line shows the search and its matches.
+function isShownBySearch(tab) {
+  return searchMatch(tab) !== null;
+}
+
+// Shows the text with the matched stretches marked, built from text nodes so
+// a title is never read as markup.
+function showMarked(target, text, stretches) {
+  const parts = [];
+  let at = 0;
+  for (const [start, end] of stretches) {
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(start, end);
+    parts.push(text.slice(at, start), mark);
+    at = end;
+  }
+  parts.push(text.slice(at));
+  target.replaceChildren(...parts.filter((part) => part !== ""));
+}
+
+// Hides the rows whose tabs don't match the search and marks the matched
+// letters in the rest, counts the rows left in each section and says when none
+// are. Once typing is done, a marker beside the status line shows the search
+// and its matches.
 function applySearch() {
   let matches = 0;
   for (const [key, node] of sections) {
     let sectionMatches = 0;
     for (const row of node.querySelectorAll("li.tab")) {
-      row.hidden = !isShownBySearch(shownTabs.get(Number(row.dataset.tabId)));
-      if (!row.hidden) sectionMatches += 1;
+      const tab = shownTabs.get(Number(row.dataset.tabId));
+      const match = searchMatch(tab);
+      row.hidden = !match;
+      if (!match) continue;
+      showMarked(row.querySelector(".title"), tab.title, match.title);
+      showMarked(row.querySelector(".host"), hostOf(tab.url), match.host);
+      sectionMatches += 1;
     }
     node.querySelector(".count").textContent = String(sectionMatches);
     if (key === "eliminate") shownEliminateCount = sectionMatches;

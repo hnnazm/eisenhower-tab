@@ -660,6 +660,12 @@ body.keys-asleep .legend {
   white-space: nowrap;
 }
 
+/* The letters a search matched, in keyboard blue at the text's own weight. */
+.tab mark {
+  background: none;
+  color: var(--link);
+}
+
 /* An applied search: "/deck · 3" in keyboard blue at the right of the key bar,
    with the status line after it. */
 #search-marker {

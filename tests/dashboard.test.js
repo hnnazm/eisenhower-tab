@@ -1620,3 +1620,41 @@ test("Close all during a search closes only the matching tabs", async () => {
   assert.ok(doomed.every((tab) => !fake.hasTab(tab.id)));
   assert.ok(fake.hasTab(kept.id));
 });
+
+// The marked letters in a Do Now row's title or host.
+function marks(document, title, part) {
+  const shown = [...section(document, "do").querySelectorAll("li.tab")].find(
+    (li) => li.querySelector(".title").textContent === title
+  );
+  return [...shown.querySelectorAll(`.${part} mark`)].map((mark) => mark.textContent);
+}
+
+test("matched letters are marked in the title and host, until the search is cleared", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+
+  typeSearch(document, "qbd docs");
+  assert.deepEqual(marks(document, "Q3 board deck", "title"), ["Q", "b", "d"]);
+  assert.deepEqual(marks(document, "Q3 board deck", "host"), ["docs"]);
+  assert.deepEqual(rows(document, "do")[0], { title: "Q3 board deck", host: "docs.example.com" }, "the text reads as before");
+
+  press(document, "Escape");
+  assert.deepEqual(marks(document, "Q3 board deck", "title"), []);
+  assert.deepEqual(marks(document, "Q3 board deck", "host"), []);
+});
+
+test("a title that looks like markup stays text when marked", async () => {
+  const title = `<img src=x onerror="alert(1)"> & <b>bold</b>`;
+  const tab = fake.addTab({ title, url: "https://evil.example/" });
+  fake.addGroup({ tabIds: [tab.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  press(document, "/");
+
+  typeSearch(document, "img bold");
+
+  const shown = row(document, tab.id);
+  assert.equal(shown.querySelector(".title").textContent, title);
+  assert.deepEqual([...shown.querySelector(".title").children].map((child) => child.tagName), ["MARK", "MARK"]);
+  assert.deepEqual(marks(document, title, "title"), ["img", "bold"]);
+});
