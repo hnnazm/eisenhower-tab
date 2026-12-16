@@ -68,6 +68,51 @@ test("toggling a tab in another quadrant moves it there", async () => {
   assert.equal(fake.groupOf(tab.id).title, "📅 Schedule");
 });
 
+test("toggling a new tab page into a quadrant is refused", async () => {
+  const newTab = fake.addTab({ url: "chrome://newtab/" });
+
+  await assert.rejects(toggleTabQuadrant(newTab.id, "do"), { message: "This page can't be filed" });
+
+  assert.equal(fake.groupOf(newTab.id), null);
+});
+
+test("toggling the extension's own pages into a quadrant is refused", async () => {
+  for (const path of ["dashboard/dashboard.html", "options/options.html"]) {
+    const page = fake.addTab({ url: fake.chrome.runtime.getURL(path) });
+
+    await assert.rejects(toggleTabQuadrant(page.id, "do"), { message: "This page can't be filed" }, path);
+
+    assert.equal(fake.groupOf(page.id), null, path);
+  }
+});
+
+test("a page that can't be filed can still leave its quadrant but not move to another", async () => {
+  const newTab = fake.addTab({ url: "chrome://newtab/" });
+  fake.addGroup({ tabIds: [newTab.id], title: "🔥 Do Now", color: "red" });
+
+  await assert.rejects(toggleTabQuadrant(newTab.id, "schedule"), { message: "This page can't be filed" });
+  assert.equal(fake.groupOf(newTab.id).title, "🔥 Do Now");
+
+  assert.equal(await toggleTabQuadrant(newTab.id, "do"), "removed");
+  assert.equal(fake.groupOf(newTab.id), null);
+});
+
+test("other extensions' pages and other chrome pages can still be filed", async () => {
+  for (const url of ["chrome-extension://suspender/suspended.html#uri=https://example.com/", "chrome://settings/"]) {
+    const page = fake.addTab({ url });
+
+    assert.equal(await toggleTabQuadrant(page.id, "do"), "added", url);
+  }
+});
+
+test("a tab that is still loading is judged by the page it's loading", async () => {
+  const leavingNewTab = fake.addTab({ url: "chrome://newtab/", pendingUrl: "https://example.com/" });
+  const openingNewTab = fake.addTab({ url: "", pendingUrl: "chrome://newtab/" });
+
+  assert.equal(await toggleTabQuadrant(leavingNewTab.id, "do"), "added");
+  await assert.rejects(toggleTabQuadrant(openingNewTab.id, "do"), { message: "This page can't be filed" });
+});
+
 test("removing a tab in a quadrant ungroups it and reports the quadrant", async () => {
   const tab = fake.addTab();
   await toggleTabQuadrant(tab.id, "delegate");

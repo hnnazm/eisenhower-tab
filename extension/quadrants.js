@@ -28,6 +28,14 @@ async function addTabToQuadrant(tab, quadrant) {
   await chrome.tabGroups.update(groupId, { title: quadrant.title, color: quadrant.color });
 }
 
+// New tab pages and this extension's own pages (the dashboard, settings)
+// aren't work to triage, so they can't be filed. A tab still loading is judged
+// by the page it's loading.
+export function canFileTab(tab) {
+  const url = tab.pendingUrl ?? tab.url;
+  return url !== "chrome://newtab/" && !url.startsWith(chrome.runtime.getURL(""));
+}
+
 // Moves the tab into the quadrant, or takes it out if it is already there.
 export async function toggleTabQuadrant(tabId, quadrantKey) {
   const quadrants = await loadQuadrants();
@@ -36,6 +44,7 @@ export async function toggleTabQuadrant(tabId, quadrantKey) {
     await chrome.tabs.ungroup(tab.id);
     return "removed";
   }
+  if (!canFileTab(tab)) throw new Error("This page can't be filed");
   await addTabToQuadrant(tab, quadrants[quadrantKey]);
   return "added";
 }

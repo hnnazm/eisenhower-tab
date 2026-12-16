@@ -281,8 +281,9 @@ export function createFakeChrome() {
   return {
     chrome,
 
-    // Passing `title: undefined` models Chrome withholding the title.
-    addTab({ windowId = 1, active = false, url, ...rest } = {}) {
+    // Passing `title: undefined` models Chrome withholding the title. A
+    // `pendingUrl` models a tab still loading that page.
+    addTab({ windowId = 1, active = false, url, pendingUrl, ...rest } = {}) {
       const title = "title" in rest ? rest.title : "Tab";
       if (active) {
         for (const tab of tabs.values()) {
@@ -291,6 +292,7 @@ export function createFakeChrome() {
       }
       const id = nextTabId++;
       const tab = { id, windowId, active, title, url: url ?? `https://example.com/${id}`, groupId: TAB_GROUP_ID_NONE };
+      if (pendingUrl !== undefined) tab.pendingUrl = pendingUrl;
       tabs.set(tab.id, tab);
       fire(chrome.tabs.onCreated, { ...tab });
       return { ...tab };

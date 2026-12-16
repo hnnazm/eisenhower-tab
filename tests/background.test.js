@@ -118,6 +118,22 @@ test("choosing a menu item runs its action on the clicked tab", async () => {
   assert.equal(fake.groupOf(clicked.id), null);
 });
 
+test("shortcuts and menu items leave a page that can't be filed alone", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const newTab = fake.addTab({ url: "chrome://newtab/" });
+  const page = fake.addTab();
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", newTab);
+  await fake.chrome.contextMenus.onClicked.dispatch({ menuItemId: "quadrant-schedule" }, newTab);
+
+  assert.equal(fake.groupOf(newTab.id), null);
+  assert.equal(warn.mock.callCount(), 2);
+  for (const call of warn.mock.calls) assert.match(String(call.arguments.at(-1)), /This page can't be filed/);
+
+  await fake.chrome.commands.onCommand.dispatch("quadrant-do", page);
+  assert.equal(fake.groupOf(page.id).title, "🔥 Do Now");
+});
+
 test("quick shortcuts on two tabs create only one quadrant group", async () => {
   const first = fake.addTab();
   const second = fake.addTab();
