@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Marquee promo tile</title>
+  <link rel="stylesheet" href="tile.css" />
+  <style>
+    :root {
+      --gap: 28px; --tab-w: 52px; --tab-h: 32px; --tab-r: 10px; --tab-font: 20px;
+      --band-h: 48px; --band-font: 21px; --r: 14px; --pad: 20px; --body-h: 118px;
+      --row-gap: 16px; --row-h: 12px;
+    }
+    main { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; height: 100%; padding: 0 120px 0 112px; }
+    .matrix { width: 580px; flex: none; }
+    .name { font-size: 76px; }
+    .tagline { max-width: 24ch; margin-top: 24px; font-size: 27px; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="matrix"><div class="card do"><div class="tab">1</div><div class="band">Do Now</div><div class="body"><div class="row focus"><span class="pill"></span><span class="line"></span></div><div class="row"></div><div class="row"></div></div></div><div class="card schedule"><div class="tab">2</div><div class="band">Schedule</div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div><div class="card delegate"><div class="tab">3</div><div class="band">Delegate</div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div><div class="card eliminate"><div class="tab">4</div><div class="band">Eliminate</div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div></div>
+    <div class="words">
+      <h1 class="name">Eisenhower<br />Tab Matrix</h1>
+      <p class="tagline">Sort every tab into Do, Schedule, Delegate or Eliminate, using Chrome's own tab groups.</p>
+    </div>
+  </main>
+</body>
+</html>

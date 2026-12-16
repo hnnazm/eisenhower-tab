@@ -1,2 +1,5 @@
 node_modules/
 dist/
+store/site/harness/dashboard.html
+store/site/harness/popup.html
+store/site/harness/options.html

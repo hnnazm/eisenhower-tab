@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Small promo tile</title>
+  <link rel="stylesheet" href="tile.css" />
+  <style>
+    :root {
+      --gap: 12px; --tab-w: 22px; --tab-h: 14px; --tab-r: 5px; --tab-font: 10px;
+      --band-h: 16px; --band-font: 10px; --r: 6px; --pad: 8px; --body-h: 46px;
+      --row-gap: 6px; --row-h: 5px;
+    }
+    main { display: flex; align-items: center; gap: 30px; height: 100%; padding: 0 34px; }
+    .matrix { width: 178px; flex: none; }
+    .name { font-size: 31px; }
+    .tagline { margin-top: 12px; font-size: 15px; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="matrix"><div class="card do"><div class="tab">1</div><div class="band"></div><div class="body"><div class="row focus"><span class="pill"></span><span class="line"></span></div><div class="row"></div><div class="row"></div></div></div><div class="card schedule"><div class="tab">2</div><div class="band"></div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div><div class="card delegate"><div class="tab">3</div><div class="band"></div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div><div class="card eliminate"><div class="tab">4</div><div class="band"></div><div class="body"><div class="row"></div><div class="row"></div><div class="row"></div></div></div></div>
+    <div class="words">
+      <h1 class="name">Eisenhower<br />Tab Matrix</h1>
+      <p class="tagline">Every tab, sorted by what matters.</p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Popup</title>
+  <link rel="stylesheet" href="/extension/theme.css" />
+  <style>
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 72px;
+      padding: 0 96px 0 104px;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      max-width: 30ch;
+      text-wrap: pretty;
+      margin: 0 0 36px;
+      color: var(--muted);
+      font-size: 21px;
+      line-height: 1.45;
+    }
+
+    ul {
+      display: grid;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 19px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .key {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 30px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .do { background: var(--do); color: var(--on-do); }
+    .schedule { background: var(--schedule); color: var(--on-schedule); }
+    .delegate { background: var(--delegate); color: var(--on-delegate); }
+    .eliminate { background: var(--eliminate); color: var(--on-eliminate); }
+
+    .popup {
+      width: 480px;
+      height: 618px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--page);
+      box-shadow: var(--lift), 0 24px 64px rgba(60, 64, 67, 0.18);
+    }
+
+    iframe {
+      display: block;
+      width: 320px;
+      height: 412px;
+      border: 0;
+      transform: scale(1.5);
+      transform-origin: 0 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>File the tab you're on</h1>
+    <p>Click a quadrant in the popup or press its number. The tab joins that quadrant's Chrome tab group.</p>
+    <ul>
+      <li><span class="key do">1</span> Do Now: urgent and important</li>
+      <li><span class="key schedule">2</span> Schedule: important, not urgent</li>
+      <li><span class="key delegate">3</span> Delegate: urgent, not important</li>
+      <li><span class="key eliminate">4</span> Eliminate: neither</li>
+    </ul>
+  </main>
+  <div class="popup"><iframe src="/harness/popup.html" title="Popup"></iframe></div>
+</body>
+</html>
