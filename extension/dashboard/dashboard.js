@@ -72,7 +72,7 @@ function section(key) {
     expand.addEventListener("click", () => expandQuadrant(expand.getAttribute("aria-expanded") === "true" ? null : key));
     band.append(expand);
   }
-  node.append(band, element("ul", "tabs"), element("p", "empty", index < 0 ? "Nothing to sort." : ""));
+  node.append(band, element("ul", "tabs"), element("p", "empty"));
   board.append(node);
   return node;
 }
@@ -119,8 +119,9 @@ function hostOf(url) {
   }
 }
 
-function tabCount(count) {
-  return `${count} ${count === 1 ? "tab" : "tabs"}`;
+// "1 tab", "2 tabs"; with a word to qualify them, "2 matching tabs".
+function tabCount(count, qualifier) {
+  return `${count} ${qualifier ? `${qualifier} ` : ""}${count === 1 ? "tab" : "tabs"}`;
 }
 
 // Windows are numbered 1, 2, … in a stable order; with a single window there
@@ -183,25 +184,35 @@ function tabRow(tab, quadrants, currentKey, { windowNumber, isFocus }) {
   return row;
 }
 
-// The tabs waiting in the Inbox and filed in quadrants at the last render, for
-// the messages shown when there is nothing else to show.
+// What the last render found: the tabs waiting in the Inbox, the tabs filed in
+// quadrants and whether one is in focus, for the messages shown when there is
+// nothing else to show.
 let unsortedCount = 0;
 let filedCount = 0;
+let hasFocusTab = false;
 
-// What an empty quadrant says: the key that files a tab there, unless no tab
-// is on screen to press it on.
+// What a section says when it shows no rows. During a search, that nothing
+// matches. Otherwise the Inbox has nothing to sort, and a quadrant names the
+// key that files a tab there, unless no tab is on screen to press it on; Do
+// Now leaves the space to the no-focus message when there is nothing to focus
+// on.
 function showEmptyHints() {
   const noTabInSight = filedCount === 0 && inboxSection.hidden;
-  QUADRANT_KEYS.forEach((key, index) => {
-    const hint = sections.get(key).querySelector(".empty");
-    if (noTabInSight) hint.textContent = "Nothing here yet.";
+  for (const [key, node] of sections) {
+    const hint = node.querySelector(".empty");
+    const index = QUADRANT_KEYS.indexOf(key);
+    hint.hidden = Boolean(node.querySelector("li.tab:not([hidden])")) || (key === "do" && !hasFocusTab && !isSearching());
+    if (isSearching()) hint.textContent = "No matches.";
+    else if (index < 0) hint.textContent = "Nothing to sort.";
+    else if (noTabInSight) hint.textContent = "Nothing here yet.";
     else hint.replaceChildren("Nothing here. Press ", kbd(String(index + 1)), " on a tab to file it here.");
-  });
+  }
 }
 
 // Says what to do when nothing is in focus, naming the Inbox's key while the
-// Inbox is out of sight.
+// Inbox is out of sight. A search takes its place.
 function showNoFocusMessage() {
+  noFocus.hidden = hasFocusTab || isSearching();
   if (unsortedCount === 0) {
     noFocus.textContent = "Nothing to focus on, and nothing left to sort.";
     return;
@@ -230,16 +241,11 @@ async function render() {
   const focus = listed.do[0] ?? listed.schedule[0];
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
   shownTabs = new Map(Object.values(listed).flat().map((tab) => [tab.id, tab]));
-  shownEliminateCount = listed.eliminate.length;
-  closeAllButton.disabled = shownEliminateCount === 0;
   for (const [key, node] of sections) {
     const tabs = listed[key];
     node.querySelector(".label").textContent = columns[key].title;
     node.querySelector(".sub").textContent = columns[key].subtitle;
-    node.querySelector(".count").textContent = String(tabs.length);
     node.querySelector(".expand")?.setAttribute("aria-label", `Expand ${columns[key].title}`);
-    // Do Now says what to do instead when there is nothing to focus on at all.
-    node.querySelector(".empty").hidden = tabs.length > 0 || (key === "do" && !focus);
     node.querySelector(".tabs").replaceChildren(
       ...tabs.map((tab) =>
         tabRow(tab, quadrants, key, { windowNumber: windowNumberOf.get(tab.windowId), isFocus: tab === focus })
@@ -249,9 +255,7 @@ async function render() {
   inboxToggle.textContent = `Inbox · ${listed.inbox.length} to sort`;
   unsortedCount = listed.inbox.length;
   filedCount = QUADRANT_KEYS.reduce((sum, key) => sum + listed[key].length, 0);
-  showEmptyHints();
-  noFocus.hidden = Boolean(focus);
-  showNoFocusMessage();
+  hasFocusTab = Boolean(focus);
   applySearch();
   restoreCursor();
   drawJumpLabels();
@@ -370,19 +374,21 @@ function showConfirmation(visible) {
 }
 
 closeAllButton.addEventListener("click", () => {
-  confirmation.querySelector(".question").textContent = `Close ${tabCount(shownEliminateCount)}?`;
+  const tabs = tabCount(shownEliminateCount, isSearching() ? "matching" : undefined);
+  confirmation.querySelector(".question").textContent = `Close ${tabs}?`;
   showConfirmation(true);
 });
 
 document.getElementById("confirm-close-no").addEventListener("click", () => showConfirmation(false));
 
-// Closes what is in Eliminate now: tabs the last render showed may since have
-// closed, and Chrome rejects the whole call for a missing tab.
+// Closes what is in Eliminate now and matches the search: tabs the last render
+// showed may since have closed, and Chrome rejects the whole call for a
+// missing tab.
 document.getElementById("confirm-close-yes").addEventListener("click", () =>
   act(async () => {
     showConfirmation(false);
     const { eliminate } = await listTabsByQuadrant();
-    const tabIds = eliminate.map((tab) => tab.id);
+    const tabIds = eliminate.filter(isShownBySearch).map((tab) => tab.id);
     await chrome.tabs.remove(tabIds);
     return `Closed ${tabCount(tabIds.length)}`;
   })
@@ -453,6 +459,7 @@ keyHelpToggle.addEventListener("click", () => showKeyHelp(keyHelp.hidden));
 const legend = document.querySelector(".legend");
 const searchLine = document.getElementById("search");
 const searchField = document.getElementById("search-field");
+const searchCount = document.getElementById("search-count");
 const searchMarker = document.getElementById("search-marker");
 // A search covers the Inbox too, so it opens the Inbox while it lasts, unless
 // the user toggles it in the meantime.
@@ -477,15 +484,40 @@ function openSearch() {
   searchField.focus();
 }
 
-// Hides the rows whose title and host don't match the search. Once typing is
-// done, a marker beside the status line shows the search and its matches.
+function isSearching() {
+  return searchField.value.trim() !== "";
+}
+
+// "3 matches", "1 match" or "No matches".
+function matchCount(matches) {
+  if (matches === 0) return "No matches";
+  return `${matches} ${matches === 1 ? "match" : "matches"}`;
+}
+
+// Whether the search matches what the tab's row shows: its title and host.
+function isShownBySearch(tab) {
+  return matchesSearch(searchField.value, { title: tab.title, host: hostOf(tab.url) });
+}
+
+// Hides the rows whose tabs don't match the search, and counts the rows left
+// in each section and says when none are. Once typing is done, a marker beside
+// the status line shows the search and its matches.
 function applySearch() {
   let matches = 0;
-  for (const row of board.querySelectorAll("li.tab")) {
-    const shown = { title: row.querySelector(".title").textContent, host: row.querySelector(".host").textContent };
-    row.hidden = !matchesSearch(searchField.value, shown);
-    if (!row.hidden) matches += 1;
+  for (const [key, node] of sections) {
+    let sectionMatches = 0;
+    for (const row of node.querySelectorAll("li.tab")) {
+      row.hidden = !isShownBySearch(shownTabs.get(Number(row.dataset.tabId)));
+      if (!row.hidden) sectionMatches += 1;
+    }
+    node.querySelector(".count").textContent = String(sectionMatches);
+    if (key === "eliminate") shownEliminateCount = sectionMatches;
+    matches += sectionMatches;
   }
+  closeAllButton.disabled = shownEliminateCount === 0;
+  showEmptyHints();
+  showNoFocusMessage();
+  searchCount.textContent = isSearching() ? matchCount(matches) : "";
   const search = searchField.value.trim();
   searchMarker.textContent = `/${search} · ${matches}`;
   searchMarker.hidden = !searchLine.hidden || search === "";

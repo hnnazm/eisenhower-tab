@@ -1521,3 +1521,102 @@ test("clicking away from an empty search gives the Inbox back", async () => {
   assert.equal(document.getElementById("search").hidden, true);
   assert.equal(section(document, "inbox").hidden, true);
 });
+
+function counts(document) {
+  return Object.fromEntries(
+    ["do", "schedule", "delegate", "eliminate", "inbox"].map((key) => [key, section(document, key).querySelector(".count").textContent])
+  );
+}
+
+test("a search counts only the matching tabs in each section", async () => {
+  fileThreeToSearch();
+  const notes = fake.addTab({ title: "Deck notes", url: "https://notes.example.net/" });
+  fake.addGroup({ tabIds: [notes.id], title: "👥 Delegate", color: "yellow" });
+  fake.addTab({ title: "Deck shopping list" });
+  fake.addTab({ title: "Weather" });
+  const document = await openDashboard();
+  press(document, "/");
+
+  typeSearch(document, "deck");
+  assert.deepEqual(counts(document), { do: "1", schedule: "0", delegate: "1", eliminate: "0", inbox: "1" });
+
+  press(document, "Escape");
+  assert.deepEqual(counts(document), { do: "3", schedule: "0", delegate: "1", eliminate: "0", inbox: "2" });
+});
+
+// Each section's empty-state text, or null where none is shown.
+function emptyHints(document) {
+  return Object.fromEntries(
+    ["do", "schedule", "delegate", "eliminate", "inbox"].map((key) => {
+      const hint = section(document, key).querySelector(".empty");
+      return [key, hint.hidden ? null : hint.textContent];
+    })
+  );
+}
+
+test("sections with no matches say so, and Do Now's no-focus message gives way", async () => {
+  const notes = fake.addTab({ title: "Deck notes", url: "https://notes.example.net/" });
+  fake.addGroup({ tabIds: [notes.id], title: "👥 Delegate", color: "yellow" });
+  fake.addTab({ title: "Weather" });
+  const document = await openDashboard();
+  const noFocus = document.getElementById("no-focus");
+  assert.equal(noFocus.hidden, false);
+  press(document, "/");
+  typeSearch(document, "deck");
+
+  const searching = { do: "No matches.", schedule: "No matches.", delegate: null, eliminate: "No matches.", inbox: "No matches." };
+  assert.deepEqual(emptyHints(document), searching);
+  assert.equal(noFocus.hidden, true);
+
+  press(document, "Enter");
+  press(document, "i");
+  press(document, "i");
+  assert.deepEqual(emptyHints(document), searching, "toggling the Inbox keeps the search's hints");
+
+  press(document, "Escape");
+  assert.equal(noFocus.hidden, false);
+  assert.deepEqual(emptyHints(document), {
+    do: null,
+    schedule: "Nothing here. Press 2 on a tab to file it here.",
+    delegate: null,
+    eliminate: "Nothing here. Press 4 on a tab to file it here.",
+    inbox: null
+  });
+});
+
+test("the search line counts the matches as you type", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  const count = () => document.getElementById("search-count").textContent;
+
+  assert.equal(count(), "");
+  typeSearch(document, "e");
+  assert.equal(count(), "3 matches");
+  typeSearch(document, "news");
+  assert.equal(count(), "1 match");
+  typeSearch(document, "zzz");
+  assert.equal(count(), "No matches");
+});
+
+test("Close all during a search closes only the matching tabs", async () => {
+  const doomed = [fake.addTab({ title: "Old deck" }), fake.addTab({ title: "Deck draft v1" })];
+  const kept = fake.addTab({ title: "Weather" });
+  fake.addGroup({ tabIds: [...doomed, kept].map((tab) => tab.id), title: "🗑️ Eliminate", color: "grey" });
+  const document = await openDashboard();
+  const closeAll = document.getElementById("close-eliminate");
+  press(document, "/");
+  typeSearch(document, "news");
+  assert.equal(closeAll.disabled, true, "nothing in Eliminate matches");
+  typeSearch(document, "deck");
+  assert.equal(closeAll.disabled, false);
+  press(document, "Enter");
+
+  closeAll.click();
+  assert.match(document.getElementById("confirm-close").textContent, /Close 2 matching tabs\?/);
+  const status = await clickAndWaitForStatus(document, document.getElementById("confirm-close-yes"));
+
+  assert.equal(status.textContent, "Closed 2 tabs");
+  assert.ok(doomed.every((tab) => !fake.hasTab(tab.id)));
+  assert.ok(fake.hasTab(kept.id));
+});
