@@ -1258,7 +1258,7 @@ test("keys typed in the search field don't act on tabs", async () => {
 
   assert.equal(document.activeElement, searchField(document));
   assert.deepEqual(shownJumpLabels(document), []);
-  assert.equal(section(document, "inbox").hidden, true);
+  assert.equal(section(document, "inbox").hidden, false, "I leaves the Inbox the search opened");
   assert.equal(document.getElementById("key-help").hidden, true);
   assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
   assert.equal(fake.calls("tabs.remove"), 0);
@@ -1297,4 +1297,227 @@ test("a search survives a live update", async () => {
 
   assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Deck notes"]);
   assert.equal(document.activeElement, searchField(document), "typing carries on");
+});
+
+function searchMarker(document) {
+  const marker = document.getElementById("search-marker");
+  return marker.hidden ? null : marker.textContent;
+}
+
+test("Enter applies the search and puts the cursor on the first match", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "news");
+
+  const event = press(document, "Enter");
+
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(document.getElementById("search").hidden, true);
+  assert.equal(document.querySelector(".legend").hidden, false);
+  assert.equal(document.getElementById("key-help-toggle").hidden, false);
+  assert.equal(document.getElementById("status").hidden, false);
+  assert.equal(searchMarker(document), "/news · 1");
+  assert.deepEqual(visibleTitles(document), ["News"]);
+  assert.equal(cursorTitle(document), "News");
+});
+
+test("Enter with no matches does nothing, and Enter on an empty search closes the line", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "/");
+
+  typeSearch(document, "zzz");
+  press(document, "Enter");
+  assert.equal(document.getElementById("search").hidden, false);
+  assert.equal(document.activeElement, searchField(document));
+
+  typeSearch(document, "");
+  press(document, "Enter");
+  assert.equal(document.getElementById("search").hidden, true);
+  assert.equal(searchMarker(document), null);
+  assert.equal(cursorTitle(document), "Invoice 2291", "the cursor stays on its tab");
+});
+
+test("Enter while composing text doesn't apply the search", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "news");
+
+  const event = press(document, "Enter", { isComposing: true });
+
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(document.getElementById("search").hidden, false);
+  assert.equal(document.activeElement, searchField(document));
+});
+
+test("/ goes back into an applied search to edit it", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "news");
+  press(document, "Enter");
+
+  press(document, "/");
+
+  assert.equal(document.getElementById("search").hidden, false);
+  assert.equal(document.activeElement, searchField(document));
+  assert.equal(searchField(document).value, "news");
+  assert.equal(searchMarker(document), null);
+  assert.deepEqual(visibleTitles(document), ["News"]);
+});
+
+test("Esc clears an applied search after the key list and before an expanded quadrant", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  pressDigit(document, 1, { shiftKey: true });
+  press(document, "/");
+  typeSearch(document, "news");
+  press(document, "Enter");
+  press(document, "?");
+
+  press(document, "Escape");
+  assert.equal(document.getElementById("key-help").hidden, true);
+  assert.equal(searchMarker(document), "/news · 1");
+
+  press(document, "Escape");
+  assert.equal(searchMarker(document), null);
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Invoice 2291", "News"]);
+  assert.deepEqual(visibleQuadrants(document), ["do"]);
+  assert.equal(cursorTitle(document), "News", "the cursor stays on its tab");
+
+  press(document, "Escape");
+  assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
+});
+
+test("after Enter, moving and jumping reach only the matching tabs", async () => {
+  fileThreeToSearch();
+  const weather = fake.addTab({ title: "Weather", url: "https://weather.example.net/" });
+  fake.addGroup({ tabIds: [weather.id], title: "📅 Schedule", color: "blue" });
+  const notes = fake.addTab({ title: "Deck notes", url: "https://notes.example.net/" });
+  fake.addGroup({ tabIds: [notes.id], title: "👥 Delegate", color: "yellow" });
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "deck");
+  press(document, "Enter");
+  assert.equal(cursorTitle(document), "Q3 board deck");
+
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Deck notes");
+  press(document, "k");
+  assert.equal(cursorTitle(document), "Q3 board deck");
+  press(document, "J", { shiftKey: true });
+  assert.equal(cursorTitle(document), "Deck notes", "a quadrant with no matches is skipped");
+
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document), [["Q3 board deck", "A"], ["Deck notes", "S"]]);
+});
+
+test("clicking away from the search field keeps the search applied", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "news");
+
+  document.hasFocus = () => false;
+  searchField(document).blur();
+  assert.equal(document.getElementById("search").hidden, false, "switching windows leaves the line as it was");
+
+  searchField(document).focus();
+  document.hasFocus = () => true;
+  searchField(document).blur();
+  assert.equal(document.getElementById("search").hidden, true);
+  assert.equal(searchMarker(document), "/news · 1");
+  assert.deepEqual(visibleTitles(document), ["News"]);
+});
+
+test("the Inbox opens for a search and goes back when it's cleared", async () => {
+  const deck = fake.addTab({ title: "Q3 board deck" });
+  fake.addGroup({ tabIds: [deck.id], title: "🔥 Do Now", color: "red" });
+  fake.addTab({ title: "Deck shopping list" });
+  const document = await openDashboard();
+  const inbox = section(document, "inbox");
+  assert.equal(inbox.hidden, true);
+
+  press(document, "/");
+  assert.equal(inbox.hidden, false);
+  assert.equal(document.getElementById("inbox-toggle").getAttribute("aria-expanded"), "true");
+  assert.equal(document.activeElement, searchField(document), "typing carries on in the field");
+  typeSearch(document, "deck");
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Deck shopping list"]);
+
+  press(document, "Escape");
+  assert.equal(inbox.hidden, true);
+
+  press(document, "/");
+  typeSearch(document, "deck");
+  press(document, "Enter");
+  press(document, "i");
+  press(document, "i");
+  press(document, "Escape");
+  assert.equal(inbox.hidden, false, "an Inbox you toggled during the search stays as you left it");
+});
+
+test("the cursor never lands on a tab the search hides", async () => {
+  const [, invoice] = fileThreeToSearch();
+  fake.addTab({ title: "Weather" });
+  fake.addTab({ title: "News digest" });
+  const document = await openDashboard();
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Invoice 2291");
+  press(document, "/");
+  typeSearch(document, "news");
+  searchField(document).blur();
+
+  press(document, "j");
+  assert.equal(cursorTitle(document), "News", `not the hidden ${fake.tab(invoice.id).title}`);
+
+  press(document, "i");
+  document.activeElement.blur();
+  press(document, "i");
+  assert.equal(cursorTitle(document), "News digest", "not the hidden Weather");
+});
+
+test("a live update during a search keeps the cursor off hidden tabs", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "/");
+  typeSearch(document, "news");
+  searchField(document).blur();
+
+  fake.addTab({ title: "Weather" });
+  await until(() => rows(document, "inbox").length === 1);
+
+  assert.equal(cursorTitle(document), "News", "not the hidden Invoice 2291");
+});
+
+test("X on a match moves the cursor to the next match", async () => {
+  fileThreeToSearch();
+  const notes = fake.addTab({ title: "Deck notes", url: "https://notes.example.net/" });
+  fake.addGroup({ tabIds: [notes.id], title: "🔥 Do Now", color: "red" });
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "deck");
+  press(document, "Enter");
+
+  press(document, "x");
+  await until(() => !visibleTitles(document).includes("Q3 board deck"));
+
+  assert.deepEqual(visibleTitles(document), ["Deck notes"]);
+  assert.equal(cursorTitle(document), "Deck notes", "not the hidden Invoice 2291");
+});
+
+test("clicking away from an empty search gives the Inbox back", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  assert.equal(section(document, "inbox").hidden, false);
+
+  searchField(document).blur();
+
+  assert.equal(document.getElementById("search").hidden, true);
+  assert.equal(section(document, "inbox").hidden, true);
 });

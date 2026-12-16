@@ -262,14 +262,17 @@ function rowOf(tabId) {
 }
 
 // Redrawing replaces the rows, which drops keyboard focus. Put the cursor back
-// on its tab; when that tab is gone, on the row now in its place; and before
-// the cursor has moved at all, on the focus tab.
+// on its tab; when that tab is hidden, on the first row shown; when it's gone,
+// on the row now in its place; and before the cursor has moved at all, on the
+// focus tab.
 function restoreCursor() {
   if (document.activeElement && document.activeElement !== document.body) return;
   const rows = visibleRows();
-  const row =
-    rowOf(cursorTabId) ??
-    (cursorIndex === undefined ? board.querySelector("li.tab.focus") : rows[Math.min(cursorIndex, rows.length - 1)]);
+  const cursorRow = rowOf(cursorTabId);
+  let row;
+  if (cursorRow) row = rows.includes(cursorRow) ? cursorRow : rows[0];
+  else if (cursorIndex === undefined) row = rows.find((shown) => shown.classList.contains("focus"));
+  else row = rows[Math.min(cursorIndex, rows.length - 1)];
   row?.querySelector(".title").focus();
 }
 
@@ -416,17 +419,22 @@ function expandQuadrant(key) {
   });
 }
 
+function showInbox(visible) {
+  inboxSection.hidden = !visible;
+  board.classList.toggle("with-inbox", visible);
+  inboxToggle.setAttribute("aria-expanded", String(visible));
+  showNoFocusMessage();
+  showEmptyHints();
+}
+
 function toggleInbox() {
+  inboxOpenedBySearch = false;
   changeLayout(() => {
-    inboxSection.hidden = !inboxSection.hidden;
-    board.classList.toggle("with-inbox", !inboxSection.hidden);
-    inboxToggle.setAttribute("aria-expanded", String(!inboxSection.hidden));
-    showNoFocusMessage();
-    showEmptyHints();
+    showInbox(inboxSection.hidden);
     // With nothing under the cursor, opening the Inbox puts it on the first
-    // tab to sort, so 1–4 work straight away.
+    // tab to sort that the search shows, so 1–4 work straight away.
     if (!inboxSection.hidden && !document.activeElement?.closest("li.tab")) {
-      inboxSection.querySelector("li.tab .title")?.focus();
+      inboxSection.querySelector("li.tab:not([hidden]) .title")?.focus();
     }
   });
 }
@@ -445,6 +453,10 @@ keyHelpToggle.addEventListener("click", () => showKeyHelp(keyHelp.hidden));
 const legend = document.querySelector(".legend");
 const searchLine = document.getElementById("search");
 const searchField = document.getElementById("search-field");
+const searchMarker = document.getElementById("search-marker");
+// A search covers the Inbox too, so it opens the Inbox while it lasts, unless
+// the user toggles it in the meantime.
+let inboxOpenedBySearch = false;
 
 // While searching, the search line takes the legend's place in the key bar,
 // like Vim's / prompt.
@@ -456,19 +468,59 @@ function showSearchLine(visible) {
 }
 
 function openSearch() {
+  if (inboxSection.hidden) {
+    inboxOpenedBySearch = true;
+    changeLayout(() => showInbox(true));
+  }
   showSearchLine(true);
+  applySearch();
   searchField.focus();
 }
 
-// Hides the rows whose title and host don't match the search.
+// Hides the rows whose title and host don't match the search. Once typing is
+// done, a marker beside the status line shows the search and its matches.
 function applySearch() {
+  let matches = 0;
   for (const row of board.querySelectorAll("li.tab")) {
     const shown = { title: row.querySelector(".title").textContent, host: row.querySelector(".host").textContent };
     row.hidden = !matchesSearch(searchField.value, shown);
+    if (!row.hidden) matches += 1;
   }
+  const search = searchField.value.trim();
+  searchMarker.textContent = `/${search} · ${matches}`;
+  searchMarker.hidden = !searchLine.hidden || search === "";
 }
 
 searchField.addEventListener("input", applySearch);
+
+// Enter: the legend comes back with the search still applied, and the cursor
+// goes to the first match. With nothing typed it just closes the line; with
+// nothing matching it does nothing.
+function finishTyping() {
+  if (searchField.value.trim() === "") return clearSearch();
+  const [firstMatch] = visibleRows();
+  if (!firstMatch) return;
+  showSearchLine(false);
+  applySearch();
+  firstMatch.querySelector(".title").focus();
+}
+
+// A click elsewhere in the page ends typing with the search applied, as Enter
+// does but leaving the focus where the click put it. Switching to another
+// window leaves the line as it was.
+searchField.addEventListener("blur", () => {
+  if (searchLine.hidden || !document.hasFocus()) return;
+  showSearchLine(false);
+  applySearch();
+  if (searchField.value.trim() === "") giveBackInbox();
+});
+
+// Shuts the Inbox again if the search opened it.
+function giveBackInbox() {
+  if (!inboxOpenedBySearch) return;
+  inboxOpenedBySearch = false;
+  changeLayout(() => showInbox(false));
+}
 
 // Shows every tab again and puts the cursor back on its tab.
 function clearSearch() {
@@ -477,11 +529,14 @@ function clearSearch() {
   applySearch();
   searchField.blur();
   restoreCursor();
+  giveBackInbox();
 }
 
-// Esc closes the innermost thing open: the key list, then an expanded quadrant.
+// Esc closes the innermost thing open: the key list, then the search, then an
+// expanded quadrant.
 function escape() {
   if (!keyHelp.hidden) showKeyHelp(false);
+  else if (searchField.value.trim() !== "") clearSearch();
   else expandQuadrant(null);
 }
 
@@ -649,13 +704,21 @@ const SHIFTED_KEY_ACTIONS = {
 // Digits are read by physical key, so 1–4 work on every keyboard layout.
 const QUADRANT_BY_DIGIT = Object.fromEntries(QUADRANT_KEYS.map((key, index) => [`Digit${index + 1}`, key]));
 
+// Keys typed in the search field are the field's, except Esc and Enter. While
+// an input method is composing, they all are.
+function searchKeyAction(event) {
+  if (event.isComposing) return undefined;
+  if (event.key === "Escape") return clearSearch;
+  if (event.key === "Enter") return finishTyping;
+  return undefined;
+}
+
 // The action a key press asks for, or nothing when the key isn't ours: keys
 // held with Ctrl, Alt or ⌘ belong to the browser. Enter on a row's title is
 // handled here, not left to the button, so it opens the tab exactly once; on
 // any other button it stays that button's.
 function keyAction(event) {
-  // Keys typed in the search field are the field's, except Esc.
-  if (event.target === searchField) return event.key === "Escape" ? clearSearch : undefined;
+  if (event.target === searchField) return searchKeyAction(event);
   if (event.ctrlKey || event.altKey || event.metaKey) return undefined;
   if (jump) return jumpKeyAction(event);
   const quadrantKey = QUADRANT_BY_DIGIT[event.code];
