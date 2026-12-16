@@ -4,7 +4,7 @@ A Chrome extension that sorts your tabs into the Eisenhower Matrix (Do Now, Sche
 
 - File the current tab from the toolbar popup, a right-click menu or a keyboard shortcut.
 - Every new tab opens the dashboard: every tab in every window, by quadrant, with the one to work on marked as Focus. It is built to be driven from the keyboard; press ? to see every key.
-- The quadrants are ordinary tab groups, and the extension makes no network requests. Custom quadrant names are saved in Chrome's synced storage.
+- The quadrants are ordinary tab groups, and the extension makes no network requests. Custom quadrant names and jump keys are saved in Chrome's synced storage. When Chrome restores your groups without their names, after a restart or Ctrl+Shift+T, the extension names them again from fingerprints of up to 500 recent pages in your quadrants, kept only on this device.
 
 [CHANGELOG.md](CHANGELOG.md) lists everything in each release.
 

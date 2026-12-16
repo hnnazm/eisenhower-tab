@@ -17,6 +17,8 @@ Each release's section here becomes its release notes. Versions follow
 
 - With Caps Lock on, the dashboard's letter keys work as they do without it.
 - New tab pages, the dashboard and the settings page can no longer be filed into a quadrant from the popup, a shortcut, the right-click menu or the dashboard. The dashboard no longer lists them, and the popup's quadrants are disabled on them. A page filed before can still be taken out.
+- Quadrant groups get their names and colours back when Chrome restores them after a restart, or reopens them with Ctrl+Shift+T. Chrome brings them back unnamed and grey, so their tabs used to drop to the Inbox and the next filing started a second group for the quadrant.
+- Filing two tabs at the same moment, from the popup, the dashboard or a shortcut, no longer creates two groups for the same quadrant.
 
 ## [1.0.0] - 2026-12-12
 

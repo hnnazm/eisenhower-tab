@@ -17,7 +17,7 @@ The dashboard is also their new tab page. They see it many times a day, often fo
 Sort open tabs by urgency and importance into four quadrants: Do Now, Schedule, Delegate, Eliminate. Then act on them: switch to a tab, move it, or close what doesn't matter. Success is a smaller, deliberate set of open tabs, where the urgent and important ones are easy to find, and closing the rest feels safe.
 
 ## Positioning
-Chrome's native tab groups are the only state. A quadrant is just a tab group whose title matches the quadrant's label. Nothing is stored beside it, so the tab strip, the popup, the dashboard and the context menu always agree. Uninstalling leaves ordinary tab groups behind.
+Chrome's native tab groups are the only state. A quadrant is just a tab group whose title matches the quadrant's label, so the tab strip, the popup, the dashboard and the context menu always agree. The one thing kept beside the groups is a local list of fingerprints of filed pages, read only to name groups again when Chrome restores them without their titles; it never decides where a tab belongs. Uninstalling leaves ordinary tab groups behind.
 
 ## Operating Context
 - **Keyboard:** Alt+Shift+1–3 toggle the current tab in or out of Do Now, Schedule and Delegate, and Alt+Shift+0 opens the dashboard. Chrome lets an extension suggest at most four shortcuts, so Eliminate and removing a tab from its quadrant have commands with no default key. Users bind or change keys at chrome://extensions/shortcuts, because Chrome doesn't let extensions set shortcuts.
@@ -31,6 +31,7 @@ Chrome's native tab groups are the only state. A quadrant is just a tab group wh
 - Permissions: tabs, tabGroups, contextMenus, storage, favicon. Because tabs is already granted, favicon adds no install warning. Tab icons come from Chrome's own favicon cache and are never fetched from the sites.
 - The popup is constrained by Chrome's popup size limits.
 - Chrome's new tab override is fixed in the manifest. Users can't switch it off in the extension's settings, only by disabling the extension.
+- Chrome restores groups without the titles and colours an extension gave them: the last session's after a restart, and those it reopens later with Ctrl+Shift+T or from History. The extension keeps SHA-256 fingerprints of the last 500 pages seen in a quadrant (filed, opened later in a filed tab, or in a tab dragged into a quadrant's group), with their quadrants, in chrome.storage.local, which isn't synced. It gives an unnamed group its quadrant's name and colour back when more than half the group's pages were filed in that quadrant. It only does this for groups open at startup or made in the 10 seconds after, and for later new groups whose tabs all opened in the last 10 seconds. Named groups are never changed, and two groups for one quadrant in a window are not merged.
 - New tab pages and the extension's own pages (the dashboard, settings) can't be filed by any route, and are neither listed nor counted. Chrome reports the dashboard on a new tab as chrome://newtab/. Chrome can't stop a user dragging one into a group by hand; such a page can still be taken out. Other extensions' pages, such as a tab suspender's, and other chrome:// pages can be filed.
 - All surfaces are tested with node --test and jsdom. Element ids, classes, data attributes and ARIA states used by the tests are part of the contract.
 - Quadrant labels are user-editable. Every surface must handle any label length and any characters, including emoji or none.
@@ -48,7 +49,7 @@ Chrome's native tab groups are the only state. A quadrant is just a tab group wh
 
 ## Product Principles
 1. Focus first. A new tab answers "what now?" before anything else: one tab, named, one keystroke away.
-2. The tab strip is the truth. Every surface reflects Chrome's tab groups as they are, and never keeps a second copy that could drift.
+2. The tab strip is the truth. Every surface reflects Chrome's tab groups as they are, and nothing beside them decides where a tab belongs. The list of filed pages only names groups that Chrome restores unnamed.
 3. Keyboard first. Every surface shows the shortcuts, so using the mouse teaches the keys. The dashboard itself is driven from the keyboard.
 4. Explain the matrix in place. A first-time user should understand each quadrant from its own label and description, with no separate tutorial.
 5. Closing is safe and deliberate. Destructive bulk actions ask first, inside the page, and say exactly what they will do.
