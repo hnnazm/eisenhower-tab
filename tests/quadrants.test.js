@@ -225,3 +225,16 @@ test("ungrouped tabs and tabs in your own groups go to the inbox", async () => {
 
   assert.deepEqual(idsByQuadrant(lists).inbox, [ungrouped.id, inUserGroup.id]);
 });
+
+test("new tabs and the extension's pages aren't listed or counted", async () => {
+  const page = fake.addTab();
+  fake.addTab({ url: "chrome://newtab/" });
+  fake.addTab({ url: fake.chrome.runtime.getURL("options/options.html") });
+  const filedDashboard = fake.addTab({ url: fake.chrome.runtime.getURL("dashboard/dashboard.html") });
+  fake.addGroup({ tabIds: [filedDashboard.id], title: "🔥 Do Now", color: "red" });
+
+  const lists = await listTabsByQuadrant();
+
+  assert.deepEqual(idsByQuadrant(lists), { do: [], schedule: [], delegate: [], eliminate: [], inbox: [page.id] });
+  assert.deepEqual(await countTabsByQuadrant(1), { do: 0, schedule: 0, delegate: 0, eliminate: 0 });
+});

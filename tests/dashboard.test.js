@@ -702,6 +702,18 @@ test("the Inbox is hidden until you ask for it", async () => {
   assert.equal(inbox.hidden, true);
 });
 
+test("other dashboards, new tabs and the settings page aren't listed", async () => {
+  fake.addTab({ title: "News", url: "https://news.example.org/" });
+  fake.addTab({ title: "Tab Matrix", url: "chrome://newtab/" });
+  fake.addTab({ title: "Tab Matrix", url: "chrome-extension://fake/dashboard/dashboard.html" });
+  fake.addTab({ title: "Settings", url: "chrome-extension://fake/options/options.html" });
+
+  const document = await openDashboard();
+
+  assert.deepEqual(rows(document, "inbox"), [{ title: "News", host: "news.example.org" }]);
+  assert.equal(document.getElementById("inbox-toggle").textContent, "Inbox · 1 to sort");
+});
+
 test("with a quadrant expanded, J reaches the open Inbox", async () => {
   fileOneTabEach();
   fake.addTab({ title: "Unsorted" });

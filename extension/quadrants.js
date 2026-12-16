@@ -77,7 +77,8 @@ export async function renameQuadrantGroups(oldQuadrants, newQuadrants) {
 }
 
 // Tabs listed under their quadrant; tabs in no quadrant (ungrouped, or in the
-// user's own groups) are listed under "inbox". Covers every window unless a
+// user's own groups) are listed under "inbox". Tabs that can't be filed aren't
+// listed, even if they sit in a quadrant's group. Covers every window unless a
 // windowId is given.
 export async function listTabsByQuadrant(windowId) {
   const query = windowId === undefined ? {} : { windowId };
@@ -85,7 +86,7 @@ export async function listTabsByQuadrant(windowId) {
   const groups = await chrome.tabGroups.query(query);
   const quadrantByGroupId = new Map(groups.map((group) => [group.id, quadrantKeyForTitle(quadrants, group.title)]));
   const lists = Object.fromEntries([...Object.keys(quadrants), "inbox"].map((key) => [key, []]));
-  for (const tab of await chrome.tabs.query(query)) {
+  for (const tab of (await chrome.tabs.query(query)).filter(canFileTab)) {
     lists[quadrantByGroupId.get(tab.groupId) ?? "inbox"].push(tab);
   }
   return lists;
