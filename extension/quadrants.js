@@ -2,6 +2,7 @@
 // only state: a tab's quadrant is whichever quadrant's label its group's title
 // matches.
 import { loadQuadrants } from "./config.js";
+import { forgetPages, quadrantOfPages, rememberPages } from "./filed-pages.js";
 import { withGroupLock } from "./group-lock.js";
 
 function quadrantKeyForTitle(quadrants, title) {
@@ -29,11 +30,16 @@ async function addTabToQuadrant(tab, quadrant) {
   await chrome.tabGroups.update(groupId, { title: quadrant.title, color: quadrant.color });
 }
 
+// The page a tab shows, or the one it's loading.
+function pageOf(tab) {
+  return tab.pendingUrl ?? tab.url;
+}
+
 // New tab pages and this extension's own pages (the dashboard, settings)
 // aren't work to triage, so they can't be filed. A tab still loading is judged
 // by the page it's loading.
 export function canFileTab(tab) {
-  const url = tab.pendingUrl ?? tab.url;
+  const url = pageOf(tab);
   return url !== "chrome://newtab/" && !url.startsWith(chrome.runtime.getURL(""));
 }
 
@@ -44,10 +50,12 @@ export function toggleTabQuadrant(tabId, quadrantKey) {
     const tab = await chrome.tabs.get(tabId);
     if ((await quadrantOfTab(quadrants, tab)) === quadrantKey) {
       await chrome.tabs.ungroup(tab.id);
+      await forgetPages([pageOf(tab)]);
       return "removed";
     }
     if (!canFileTab(tab)) throw new Error("This page can't be filed");
     await addTabToQuadrant(tab, quadrants[quadrantKey]);
+    await rememberPages([pageOf(tab)], quadrantKey);
     return "added";
   });
 }
@@ -58,7 +66,10 @@ export function removeTabFromQuadrant(tabId) {
   return withGroupLock(async () => {
     const tab = await chrome.tabs.get(tabId);
     const quadrantKey = await getTabQuadrant(tab);
-    if (quadrantKey) await chrome.tabs.ungroup(tab.id);
+    if (quadrantKey) {
+      await chrome.tabs.ungroup(tab.id);
+      await forgetPages([pageOf(tab)]);
+    }
     return quadrantKey;
   });
 }
@@ -79,6 +90,29 @@ export function renameQuadrantGroups(oldQuadrants, newQuadrants) {
     }
     for (const { groupId, title } of renames) {
       await chrome.tabGroups.update(groupId, { title });
+    }
+  });
+}
+
+// Records the page a tab in a quadrant shows, which changes as the user
+// browses.
+export async function rememberTabQuadrant(tab) {
+  const quadrantKey = await getTabQuadrant(tab);
+  if (quadrantKey) await rememberPages([pageOf(tab)], quadrantKey);
+}
+
+// Session restore brings quadrant groups back without their titles and
+// colours. Gives each unnamed group the quadrant its pages were filed in.
+export function nameRestoredGroups() {
+  return withGroupLock(async () => {
+    const quadrants = await loadQuadrants();
+    for (const group of await chrome.tabGroups.query({})) {
+      if (group.title) continue;
+      const tabs = await chrome.tabs.query({ groupId: group.id });
+      const quadrantKey = await quadrantOfPages(tabs.map(pageOf));
+      if (!quadrantKey) continue;
+      const { title, color } = quadrants[quadrantKey];
+      await chrome.tabGroups.update(group.id, { title, color });
     }
   });
 }

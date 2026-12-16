@@ -46,7 +46,7 @@ export function createFakeChrome() {
   const shortcuts = initialShortcuts();
   const openedUrls = [];
   let optionsPageOpens = 0;
-  const syncStorage = new Map();
+  const storageAreas = { sync: new Map(), local: new Map() };
   const pendingEvents = [];
   const menuErrors = [];
   const callCounts = new Map();
@@ -112,31 +112,43 @@ export function createFakeChrome() {
     return true;
   }
 
-  function readStorage(keys) {
-    const wanted = keys === null || keys === undefined ? [...syncStorage.keys()] : [].concat(keys);
+  function readStorage(areaName, keys) {
+    const area = storageAreas[areaName];
+    const wanted = keys === null || keys === undefined ? [...area.keys()] : [].concat(keys);
     return Object.fromEntries(
-      wanted.filter((key) => syncStorage.has(key)).map((key) => [key, structuredClone(syncStorage.get(key))])
+      wanted.filter((key) => area.has(key)).map((key) => [key, structuredClone(area.get(key))])
     );
   }
 
   // Applies the writes, then fires storage.onChanged.
-  function writeStorage(entries) {
+  function writeStorage(areaName, entries) {
+    const area = storageAreas[areaName];
     const changes = {};
     for (const [key, newValue] of entries) {
-      changes[key] = { oldValue: structuredClone(syncStorage.get(key)) };
+      changes[key] = { oldValue: structuredClone(area.get(key)) };
       if (newValue === undefined) {
-        syncStorage.delete(key);
+        area.delete(key);
       } else {
-        syncStorage.set(key, structuredClone(newValue));
+        area.set(key, structuredClone(newValue));
         changes[key].newValue = structuredClone(newValue);
       }
     }
-    fire(chrome.storage.onChanged, changes, "sync");
+    fire(chrome.storage.onChanged, changes, areaName);
+  }
+
+  function storageArea(areaName) {
+    return {
+      get: (keys) => call(`storage.${areaName}.get`, () => readStorage(areaName, keys)),
+      set: (items) => call(`storage.${areaName}.set`, () => writeStorage(areaName, Object.entries(items))),
+      remove: (keys) =>
+        call(`storage.${areaName}.remove`, () => writeStorage(areaName, [].concat(keys).map((key) => [key, undefined])))
+    };
   }
 
   function createGroup(windowId) {
     const group = { id: nextGroupId++, windowId, title: "", color: "grey", collapsed: false };
     groups.set(group.id, group);
+    fire(chrome.tabGroups.onCreated, { ...group });
     return group;
   }
 
@@ -231,6 +243,7 @@ export function createFakeChrome() {
           return group;
         }),
 
+      onCreated: createEvent(),
       onUpdated: createEvent()
     },
 
@@ -244,6 +257,7 @@ export function createFakeChrome() {
 
     runtime: {
       onInstalled: createEvent(),
+      onStartup: createEvent(),
       getURL: (path) => `chrome-extension://fake/${path}`,
       openOptionsPage: () =>
         call("runtime.openOptionsPage", () => {
@@ -252,11 +266,8 @@ export function createFakeChrome() {
     },
 
     storage: {
-      sync: {
-        get: (keys) => call("storage.sync.get", () => readStorage(keys)),
-        set: (items) => call("storage.sync.set", () => writeStorage(Object.entries(items))),
-        remove: (keys) => call("storage.sync.remove", () => writeStorage([].concat(keys).map((key) => [key, undefined])))
-      },
+      sync: storageArea("sync"),
+      local: storageArea("local"),
       onChanged: createEvent()
     },
 
@@ -309,6 +320,20 @@ export function createFakeChrome() {
     },
 
     tab: (tabId) => ({ ...requireTab(tabId) }),
+
+    // Loads another page in the tab.
+    navigate(tabId, url) {
+      const tab = requireTab(tabId);
+      tab.url = url;
+      fire(chrome.tabs.onUpdated, tabId, { url }, { ...tab });
+    },
+
+    // What Chrome leaves after quitting and reopening with the last session
+    // restored: the same pages in the same groups, but every group without the
+    // title and colour it had.
+    restoreSession() {
+      for (const group of groups.values()) Object.assign(group, { title: "", color: "grey" });
+    },
 
     hasTab: (tabId) => tabs.has(tabId),
 

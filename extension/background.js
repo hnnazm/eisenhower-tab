@@ -1,5 +1,11 @@
 import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "./config.js";
-import { removeTabFromQuadrant, renameQuadrantGroups, toggleTabQuadrant } from "./quadrants.js";
+import {
+  nameRestoredGroups,
+  rememberTabQuadrant,
+  removeTabFromQuadrant,
+  renameQuadrantGroups,
+  toggleTabQuadrant
+} from "./quadrants.js";
 import { openDashboard } from "./tabs.js";
 
 const ACTIONS = {
@@ -64,6 +70,27 @@ chrome.commands.onCommand.addListener((command, tab) =>
 );
 
 chrome.runtime.onInstalled.addListener(() => enqueue(rebuildMenu));
+
+// Keeps the record of filed pages current: a tab in a quadrant can move to
+// another page, and a tab can be dragged into a quadrant's group by hand.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if ("url" in changeInfo || "groupId" in changeInfo) return enqueue(() => rememberTabQuadrant(tab));
+});
+
+// Chrome restores the last session's groups without the names and colours
+// the extension gave them, just after it starts. Unnamed groups open then, or
+// made in the few seconds after, are named again by their pages.
+const RESTORE_PERIOD_MS = 10_000;
+let restoringUntil = 0;
+
+chrome.runtime.onStartup.addListener(() => {
+  restoringUntil = Date.now() + RESTORE_PERIOD_MS;
+  return enqueue(nameRestoredGroups);
+});
+
+chrome.tabGroups.onCreated.addListener(() => {
+  if (Date.now() < restoringUntil) return enqueue(nameRestoredGroups);
+});
 
 chrome.contextMenus.onClicked.addListener((info, tab) => enqueue(() => perform(info.menuItemId, tab)));
 

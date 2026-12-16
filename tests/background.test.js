@@ -1,4 +1,4 @@
-import { beforeEach, test } from "node:test";
+import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installFakeChrome } from "./fake-chrome.js";
@@ -21,6 +21,10 @@ beforeEach(async () => {
   fake = installFakeChrome();
   await loadBackground();
 });
+
+// Background work a test started must finish before the next test installs a
+// new fake, or it would run against that one.
+afterEach(() => fake.settle());
 
 test("a quadrant shortcut toggles the tab Chrome passes in", async () => {
   fake.addTab({ active: true });
@@ -180,6 +184,7 @@ test("a filing during a label rename joins the renamed group", async () => {
   const filed = [1, 3, 2].map((windowId) => fake.addTab({ windowId }));
   const filing = fake.addTab({ windowId: 2 });
   for (const tab of filed) await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+  await fake.settle();
 
   await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
   await Promise.all([fake.settle(), toggleTabQuadrant(filing.id, "do")]);
