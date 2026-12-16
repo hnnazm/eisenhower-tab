@@ -15,6 +15,7 @@ Each release's section here becomes its release notes. Versions follow
 ### Fixed
 
 - With Caps Lock on, the dashboard's letter keys work as they do without it.
+- New tab pages, the dashboard and the settings page can no longer be filed into a quadrant from the popup, a shortcut, the right-click menu or the dashboard. The dashboard no longer lists them, and the popup's quadrants are disabled on them. A page filed before can still be taken out.
 
 ## [1.0.0] - 2026-12-12
 
