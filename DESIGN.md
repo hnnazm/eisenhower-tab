@@ -255,6 +255,13 @@ components:
     height: "20px"
     width: "20px"
     padding: "0 5px"
+  jump-label:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.link}"
+    typography: "{typography.label}"
+    rounded: "{rounded.keycap}"
+    height: "22px"
+    padding: "0 4px"
   inbox-toggle:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -365,7 +372,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 - **Band Shade** (`band-wash`, black at 14% light / 12% dark): laid over a band under a hovered band button. It only ever darkens the band.
 
 ### Secondary
-- **Chrome Action Blue** (`primary`, `link`, `ring`: #0b57d0 light; #a8c7fa link and primary, #8ab4f8 ring in dark): links, the focus ring and keyboard cursor, the "Use the keys here" button, and the one filled button (Save in settings). It is Chrome's UI blue, not Schedule's group blue, and the two are never swapped.
+- **Chrome Action Blue** (`primary`, `link`, `ring`: #0b57d0 light; #a8c7fa link and primary, #8ab4f8 ring in dark): links, the focus ring, the keyboard cursor and the jump labels that mark where it can go, the "Use the keys here" button, and the one filled button (Save in settings). It is Chrome's UI blue, not Schedule's group blue, and the two are never swapped.
 
 ### Tertiary
 - **Alert Red** (`danger`, #b3261e light / #f28b82 dark): error status text, and the Close confirmation that appears after Close all asks first.
@@ -405,7 +412,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 - **Body** (400, 14px, 1.4): tab titles, buttons, fields and the base of every page.
 - **Subtitle** (400, 13px): band subtitles ("Urgent & Important"). The popup's current-tab line uses this size at 600.
 - **Meta** (400, 12.5px): hostnames after tab titles, and the key-bar legend.
-- **Label** (600, 12px): the Focus mark and chip digits. The same 12px size serves, at lighter weights, for the window badge, popup subtitles and settings table headings (500).
+- **Label** (600, 12px): the Focus mark, chip digits and jump labels. The same 12px size serves, at lighter weights, for the window badge, popup subtitles and settings table headings (500).
 - **Key numeral** (700, 14px, line-height 1): the digit on a dashboard key tab. The popup's compact key tab uses 12px.
 - **Count** (700, 13px, line-height 1): the count pill on a band. The popup's uses 12px.
 - **Keycap** (600, 11px, line-height 1): every keycap legend.
@@ -434,7 +441,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 
 **Popup.** A fixed 320px width. The tab title on top, then a 2×2 of compact dividers (28px row gap to clear the key tabs, 10px column gap, 12px inset), a full-width Remove button, and a footer with status on the left and links on the right.
 
-**Settings.** One centred column, 680px at most, padded 32px / 24px / 48px. Cards are stacked 16px apart. A label field is a 210px label beside its input, and becomes a single column at 560px and below.
+**Settings.** One centred column, 680px at most, padded 32px / 24px / 48px. Cards are stacked 16px apart: quadrant labels, jump keys, then keyboard shortcuts. A label field is a 210px label beside its input, and becomes a single column at 560px and below.
 
 **Rhythm.** Spacing steps through 4, 6, 8, 10, 12, 16, 20, 24 and 40px (the spacing tokens). The 6px list inset and the 10px gap inside a row are what make the rows feel like the tab strip.
 
@@ -491,11 +498,11 @@ Corners are gentle and nest by size: 12px cards, 10px key tabs and the Focus mar
 ### Inputs / Fields
 - **Style:** 36px tall, 8px radius, hairline border, on the surface in ink. The placeholder shows the default label in muted grey.
 - **Focus:** the border and a 1px outline (no offset) turn ring blue. On hover the border darkens to muted.
-- **Label badge:** each label field opens with a 28×22 badge (6px radius) in its quadrant colour, carrying the quadrant's bold numeral.
+- **Label badge:** each label field opens with a 28×22 badge (6px radius) in its quadrant colour, carrying the quadrant's bold numeral. The jump keys field has no badge.
 - **Error:** status text beside the actions turns Alert Red.
 
 ### Navigation
-The dashboard has no navigation bar. Its chrome is the key bar: the legend (J K move, 1–4 file, ↵ open, X close), All keys, the status line and the Inbox toggle, in muted 12.5px. The popup's footer holds the status line and the Dashboard and Settings links. The settings page is one column with no navigation.
+The dashboard has no navigation bar. Its chrome is the key bar: the legend (J K move, F jump, 1–4 file, ↵ open, X close), All keys, the status line and the Inbox toggle, in muted 12.5px. The popup's footer holds the status line and the Dashboard and Settings links. The settings page is one column with no navigation.
 
 ### Quadrant Divider (signature)
 The band is at least 52px tall, inset 16px left and 10px right, with a 12px gap. In order it holds the label (title), the subtitle (13px, gives way first), the count pill pushed to the end (an inverted pill: on-colour ground, group-colour bold numerals, 22px tall), any bulk controls, and the expand button (a 16px expand or collapse icon plus a ⇧N keycap). The key tab is at least 52px wide and 23px tall and carries the key numeral. The card below is a plain list.
@@ -508,8 +515,11 @@ The band is at least 52px tall, inset 16px left and 10px right, with a 12px gap.
 - **Keys asleep:** while the page doesn't have keyboard focus, the cursor ring and actions are hidden except under the pointer.
 - **Focus row:** the first Do Now tab (or the first Schedule tab), marked in place at the top of its quadrant. It has the group tint, a 52px height, a Focus mark (a group-colour pill, 12px/600) after the favicon, and the focus title. It is never lifted into a hero.
 
+### Jump Label
+While jumping (F), each row in view carries a jump label: a keycap laid over its favicon, its left edge 6px into the row, so titles never move. It is at least 22px square with 4px side padding, a ring-blue hairline and a link-blue 12px/600 legend of one or two keys in capitals, because it marks where the keyboard cursor can go. Once the first key of a two-key label is typed, labels that don't begin with it disappear and the typed key turns muted. Rows out of view get no label. The status line says what to do: "Type a label to jump to its tab · Esc cancels".
+
 ### Keycap (signature)
-A keycap is at least 20px square with 5px side padding. It has a hairline border with a 2px bottom edge and a 4px radius, sits on the surface, and carries a muted 11px/600 legend. On a band it becomes a 1px `currentColor` outline on a transparent ground, in the band's on-colour. Keycaps appear wherever a key does something: the legend, the expand button (⇧1–⇧4), the Inbox toggle (I), All keys (?), empty-state hints ("Press 2 on a tab to file it here"), the popup's shortcut caps (Alt+Shift+N) and the settings shortcut table (22px tall, 12px). Keycap legends such as ↵, ⇧ and ? are key names, not icons.
+A keycap is at least 20px square with 5px side padding. It has a hairline border with a 2px bottom edge and a 4px radius, sits on the surface, and carries a muted 11px/600 legend. On a band it becomes a 1px `currentColor` outline on a transparent ground, in the band's on-colour. Keycaps appear wherever a key does something: the legend, the expand button (⇧1–⇧4), the Inbox toggle (I), All keys (?), empty-state hints ("Press 2 on a tab to file it here"), the popup's shortcut caps (Alt+Shift+N), the settings shortcut table (22px tall, 12px) and jump labels (see Jump Label). Keycap legends such as ↵, ⇧ and ? are key names, not icons.
 
 ### Popup Quadrant
 A compact divider that is itself the button. It is a 10px card with a square top-left corner, a 19px key tab, and a 34px band holding the label (one line, ellipsized, padded clear of the count pill at top-right). Under the band sit the muted subtitle and the shortcut keycap. On hover the border takes the group colour, with the resting shadow. The current quadrant gets the group tint, a 2px group-colour edge and an ink check mark bottom-right, and its subtitle and shortcut switch to `muted-on-tint`.

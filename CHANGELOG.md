@@ -4,6 +4,18 @@ Each release's section here becomes its release notes. Versions follow
 [Semantic Versioning](https://semver.org/), and the format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Press F on the dashboard to label every tab in view with one or two keys, then type a label to move the cursor to that tab. It never opens the tab.
+- ⇧J and ⇧K move the cursor to the first tab of the next or previous quadrant.
+- Choose the jump keys in Settings. They default to the home row and sync across your devices.
+
+### Fixed
+
+- With Caps Lock on, the dashboard's letter keys work as they do without it.
+
 ## [1.0.0] - 2026-12-12
 
 The first release: sort your tabs into the Eisenhower Matrix with Chrome's own tab groups. Requires Chrome 104 or later. Open source under the MIT License.
