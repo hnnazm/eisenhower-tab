@@ -1,14 +1,10 @@
 import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, applyLabels, loadQuadrants, quadrantActionId } from "../config.js";
+import { DEFAULT_JUMP_KEYS, parseJumpKeys } from "../jump-keys.js";
 
 const statusElement = document.getElementById("status");
 
 // Chrome's own command for opening the popup.
 const OPEN_POPUP_COMMAND = "_execute_action";
-
-async function savedLabels() {
-  const { labels = {} } = await chrome.storage.sync.get("labels");
-  return labels;
-}
 
 function labelField(quadrant, value) {
   const label = document.createElement("label");
@@ -25,11 +21,20 @@ function labelField(quadrant, value) {
   return field;
 }
 
-async function renderFields() {
-  const labels = await savedLabels();
+function showLabelFields(labels) {
   document
     .getElementById("label-fields")
     .replaceChildren(...Object.values(QUADRANTS).map((quadrant) => labelField(quadrant, labels[quadrant.key])));
+}
+
+const jumpKeysInput = document.getElementById("jump-keys");
+jumpKeysInput.placeholder = DEFAULT_JUMP_KEYS;
+
+// Both settings are read at once, so the page fills in together.
+async function renderFields() {
+  const { labels = {}, jumpKeys = "" } = await chrome.storage.sync.get(["labels", "jumpKeys"]);
+  showLabelFields(labels);
+  jumpKeysInput.value = jumpKeys;
 }
 
 // Trimmed field values, keyed by quadrant.
@@ -54,9 +59,10 @@ function duplicateTitle(labels) {
   return titles.find((title, index) => titles.indexOf(title) !== index) ?? null;
 }
 
-function showStatus(message, { isError = false } = {}) {
-  statusElement.textContent = message;
-  statusElement.classList.toggle("error", isError);
+// Each card reports in its own status line; the labels' is the default.
+function showStatus(message, { isError = false, element = statusElement } = {}) {
+  element.textContent = message;
+  element.classList.toggle("error", isError);
 }
 
 document.getElementById("labels").addEventListener("submit", async (event) => {
@@ -77,8 +83,35 @@ document.getElementById("labels").addEventListener("submit", async (event) => {
 
 document.getElementById("reset").addEventListener("click", async () => {
   await chrome.storage.sync.remove("labels");
-  await renderFields();
+  showLabelFields({});
   showStatus("Reset to defaults");
+});
+
+const jumpKeysStatus = document.getElementById("jump-keys-status");
+
+document.getElementById("jump-keys-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const { keys, error: brokenRule } = parseJumpKeys(jumpKeysInput.value);
+  if (brokenRule) {
+    showStatus(brokenRule, { isError: true, element: jumpKeysStatus });
+    return;
+  }
+  // Like labels, only keys that differ from the default are stored.
+  const custom = keys === DEFAULT_JUMP_KEYS ? "" : keys;
+  try {
+    if (custom) await chrome.storage.sync.set({ jumpKeys: custom });
+    else await chrome.storage.sync.remove("jumpKeys");
+    jumpKeysInput.value = custom;
+    showStatus("Saved", { element: jumpKeysStatus });
+  } catch (error) {
+    showStatus(error.message, { isError: true, element: jumpKeysStatus });
+  }
+});
+
+document.getElementById("jump-keys-reset").addEventListener("click", async () => {
+  await chrome.storage.sync.remove("jumpKeys");
+  jumpKeysInput.value = "";
+  showStatus("Reset to default", { element: jumpKeysStatus });
 });
 
 // A bound shortcut shows as a keycap; an unbound one says so in words.

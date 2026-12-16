@@ -937,6 +937,53 @@ test("while jumping, keys held with Ctrl, Alt or ⌘ still go to the browser", a
   assert.equal(shownJumpLabels(document).length, 3);
 });
 
+test("F labels tabs with the saved jump keys", async () => {
+  await fake.chrome.storage.sync.set({ jumpKeys: "jk" });
+  fileInDoNow(3);
+  const document = await openDashboard();
+
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document), [["Tab 1", "J"], ["Tab 2", "KJ"], ["Tab 3", "KK"]]);
+  press(document, "k");
+  press(document, "j");
+  assert.equal(cursorTitle(document), "Tab 2");
+});
+
+test("changed jump keys apply without reloading the dashboard", async () => {
+  fileInDoNow(2);
+  const document = await openDashboard();
+  const queriesBefore = fake.calls("tabs.query");
+
+  await fake.chrome.storage.sync.set({ jumpKeys: "qw" });
+  await until(() => fake.calls("tabs.query") > queriesBefore, "the redraw");
+  await settle();
+
+  press(document, "f");
+  assert.deepEqual(shownJumpLabels(document), [["Tab 1", "Q"], ["Tab 2", "W"]]);
+});
+
+test("saved jump keys that break the rules fall back to the home row", async () => {
+  fileInDoNow(3);
+  for (const saved of ["a", "ss", 42]) {
+    await fake.chrome.storage.sync.set({ jumpKeys: saved });
+    const document = await openDashboard();
+
+    press(document, "f");
+
+    assert.deepEqual(shownJumpLabels(document), [["Tab 1", "A"], ["Tab 2", "S"], ["Tab 3", "D"]], String(saved));
+  }
+});
+
+test("with 2 jump keys, at most 4 tabs get a label, never three keys", async () => {
+  await fake.chrome.storage.sync.set({ jumpKeys: "jk" });
+  fileInDoNow(5);
+  const document = await openDashboard();
+
+  press(document, "f");
+
+  assert.deepEqual(shownJumpLabels(document), [["Tab 1", "JJ"], ["Tab 2", "JK"], ["Tab 3", "KJ"], ["Tab 4", "KK"]]);
+});
+
 function emptyHint(document, key) {
   const hint = section(document, key).querySelector(".empty");
   return hint && !hint.hidden ? hint.textContent : null;

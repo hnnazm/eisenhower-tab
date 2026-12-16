@@ -1,6 +1,6 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
 import { listTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../quadrants.js";
-import { DEFAULT_JUMP_KEYS, jumpLabels } from "../jump-keys.js";
+import { DEFAULT_JUMP_KEYS, jumpLabels, loadJumpKeys } from "../jump-keys.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
@@ -222,6 +222,8 @@ function showNoFocusMessage() {
 // The tabs shown by the last render, by id, for the row buttons to act on.
 let shownTabs = new Map();
 let shownEliminateCount = 0;
+// The keys F labels rows with, as last read from settings.
+let jumpKeys = DEFAULT_JUMP_KEYS;
 // The tab last under the keyboard cursor and its position, kept across redraws.
 let cursorTabId;
 let cursorIndex;
@@ -230,6 +232,7 @@ let cursorIndex;
 // Now, else the first in Schedule.
 async function render() {
   const quadrants = await loadQuadrants();
+  jumpKeys = await loadJumpKeys();
   const listed = await listOtherTabs();
   const columns = { ...quadrants, [INBOX.key]: INBOX };
   const focus = listed.do[0] ?? listed.schedule[0];
@@ -548,7 +551,7 @@ function drawJumpLabels() {
 function startJump() {
   const rows = visibleRows().filter(inView);
   if (rows.length === 0) return;
-  const labels = jumpLabels(DEFAULT_JUMP_KEYS, rows.length);
+  const labels = jumpLabels(jumpKeys, rows.length);
   jump = { labels: new Map(labels.map((label, index) => [rows[index].dataset.tabId, label])), typed: "" };
   drawJumpLabels();
   showStatus("Type a label to jump to its tab · Esc cancels");

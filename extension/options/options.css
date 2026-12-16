@@ -69,7 +69,7 @@ h2 {
   gap: 10px;
 }
 
-.field label::before {
+#label-fields .field label::before {
   content: counter(quadrant);
   display: grid;
   flex: none;
@@ -141,12 +141,12 @@ input:focus-visible {
   box-shadow: var(--shadow);
 }
 
-#status {
+.status {
   margin-left: 4px;
   color: var(--muted);
 }
 
-#status.error {
+.status.error {
   color: var(--danger);
 }
 

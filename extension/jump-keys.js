@@ -15,3 +15,25 @@ export function jumpLabels(keys, count) {
   }
   return labels.slice(0, count);
 }
+
+// Reads jump keys as typed in settings: case and spaces don't count. Keys are
+// letters or digits in any script, each used once, and at least two, so every
+// label can be typed. Returns { keys }, empty for none, or { error } saying
+// which rule was broken.
+export function parseJumpKeys(text) {
+  const keys = [...text.normalize("NFC").toLowerCase().replace(/\s/gu, "")];
+  if (keys.length === 0) return { keys: "" };
+  const other = keys.find((key) => !/^[\p{L}\p{N}]$/u.test(key));
+  if (other) return { error: `Use letters and digits only, not "${other}".` };
+  const repeated = keys.find((key, index) => keys.indexOf(key) !== index);
+  if (repeated) return { error: `Each key can only be used once: ${repeated.toUpperCase()}.` };
+  if (keys.length < 2) return { error: "Use at least 2 keys." };
+  return { keys: keys.join("") };
+}
+
+// The saved jump keys, or the default when none are saved. Storage arrives by
+// sync and may hold anything, so saved keys that break the rules count as none.
+export async function loadJumpKeys() {
+  const { jumpKeys } = await chrome.storage.sync.get("jumpKeys");
+  return (typeof jumpKeys === "string" && parseJumpKeys(jumpKeys).keys) || DEFAULT_JUMP_KEYS;
+}

@@ -186,3 +186,106 @@ test("the shortcut list follows saved label changes", async () => {
 
   assert.deepEqual(shortcutRows(document)[0], ["Focus", "Alt+Shift+1"]);
 });
+
+function jumpKeysInput(document) {
+  return document.getElementById("jump-keys");
+}
+
+test("shows the saved jump keys, with the home row as the placeholder", async () => {
+  await fake.chrome.storage.sync.set({ jumpKeys: "jkl" });
+
+  const document = await openOptions();
+
+  assert.equal(jumpKeysInput(document).value, "jkl");
+  assert.equal(jumpKeysInput(document).placeholder, "asdfghjkl");
+  assert.equal(document.querySelector('label[for="jump-keys"]').textContent, "Keys");
+});
+
+async function saveJumpKeys(document, value) {
+  jumpKeysInput(document).value = value;
+  const status = document.getElementById("jump-keys-status");
+  status.textContent = "";
+  document.querySelector('#jump-keys-form button[type="submit"]').click();
+  await until(() => status.textContent !== "", "a status message");
+  return status;
+}
+
+async function storedJumpKeys() {
+  return (await fake.chrome.storage.sync.get("jumpKeys")).jumpKeys;
+}
+
+test("saving jump keys stores them lowercase, without spaces", async () => {
+  const document = await openOptions();
+
+  const status = await saveJumpKeys(document, " J K L ");
+
+  assert.equal(status.textContent, "Saved");
+  assert.equal(await storedJumpKeys(), "jkl");
+  assert.equal(jumpKeysInput(document).value, "jkl");
+});
+
+test("blank or default jump keys aren't stored, so they keep following the default", async () => {
+  for (const value of ["", "  ", "ASDFGHJKL"]) {
+    await fake.chrome.storage.sync.set({ jumpKeys: "jkl" });
+    const document = await openOptions();
+
+    const status = await saveJumpKeys(document, value);
+
+    assert.equal(status.textContent, "Saved", JSON.stringify(value));
+    assert.equal(await storedJumpKeys(), undefined, JSON.stringify(value));
+    assert.equal(jumpKeysInput(document).value, "", JSON.stringify(value));
+  }
+});
+
+test("Reset to default clears the saved jump keys", async () => {
+  await fake.chrome.storage.sync.set({ jumpKeys: "jkl", labels: { do: "Today" } });
+  const document = await openOptions();
+  const status = document.getElementById("jump-keys-status");
+
+  document.getElementById("jump-keys-reset").click();
+  await until(() => status.textContent !== "", "a status message");
+
+  assert.equal(status.textContent, "Reset to default");
+  assert.equal(await storedJumpKeys(), undefined);
+  assert.equal(jumpKeysInput(document).value, "");
+  assert.deepEqual(await storedLabels(), { do: "Today" }, "the labels are kept");
+});
+
+test("jump keys that break the rules are refused and nothing is stored", async () => {
+  const cases = [
+    ["a", "Use at least 2 keys."],
+    ["asda", "Each key can only be used once: A."],
+    ["asS", "Each key can only be used once: S."],
+    ["as;", 'Use letters and digits only, not ";".']
+  ];
+  for (const [value, message] of cases) {
+    await fake.chrome.storage.sync.set({ jumpKeys: "jkl" });
+    const document = await openOptions();
+
+    const status = await saveJumpKeys(document, value);
+
+    assert.equal(status.textContent, message, value);
+    assert.ok(status.classList.contains("error"), value);
+    assert.equal(await storedJumpKeys(), "jkl", value);
+    assert.equal(jumpKeysInput(document).value, value, `${value}: the field keeps what was typed`);
+  }
+});
+
+test("jump keys may be letters and digits from any script", async () => {
+  const document = await openOptions();
+
+  const status = await saveJumpKeys(document, "ФЫВА12");
+
+  assert.equal(status.textContent, "Saved");
+  assert.equal(await storedJumpKeys(), "фыва12");
+});
+
+test("a failed jump keys save is reported as an error", async () => {
+  const document = await openOptions();
+  fake.failNext("storage.sync.set", new Error("MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded"));
+
+  const status = await saveJumpKeys(document, "jkl");
+
+  assert.equal(status.textContent, "MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded");
+  assert.ok(status.classList.contains("error"));
+});

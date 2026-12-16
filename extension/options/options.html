@@ -18,7 +18,23 @@
       <div class="actions">
         <button type="submit">Save</button>
         <button type="button" id="reset">Reset to defaults</button>
-        <span id="status" role="status"></span>
+        <span id="status" class="status" role="status"></span>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Jump keys</h2>
+    <p class="hint">On the dashboard, <kbd>F</kbd> labels each tab in view with one or two of these keys; type a label to move to its tab. Use at least two letters or digits, each once. Leave it blank to use the home row.</p>
+    <form id="jump-keys-form">
+      <div class="field">
+        <label for="jump-keys">Keys</label>
+        <input id="jump-keys" name="jump-keys" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="actions">
+        <button type="submit">Save</button>
+        <button type="button" id="jump-keys-reset">Reset to default</button>
+        <span id="jump-keys-status" class="status" role="status"></span>
       </div>
     </form>
   </section>
