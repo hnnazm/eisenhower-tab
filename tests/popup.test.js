@@ -123,6 +123,43 @@ test("the remove button is enabled only while the tab is in a quadrant", async (
   assert.equal(document.getElementById("remove").disabled, false);
 });
 
+test("on a page that can't be filed, the quadrants are disabled and the popup says why", async () => {
+  fake.addTab({ title: "Tab Matrix", url: "chrome://newtab/", active: true });
+
+  const document = await openPopup();
+
+  for (const button of document.querySelectorAll("button.quadrant")) assert.equal(button.disabled, true, button.dataset.key);
+  const status = document.getElementById("status");
+  assert.equal(status.textContent, "This page can't be filed");
+  assert.ok(!status.classList.contains("error"));
+});
+
+test("number keys do nothing on a page that can't be filed", async () => {
+  fake.addTab({ title: "Tab Matrix", url: "chrome://newtab/", active: true });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+
+  press(document, "1", "Digit1");
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(status.textContent, "This page can't be filed");
+  assert.ok(!status.classList.contains("error"));
+});
+
+test("a page that can't be filed can still be taken out of its quadrant", async () => {
+  const newTab = fake.addTab({ title: "Tab Matrix", url: "chrome://newtab/", active: true });
+  fake.addGroup({ tabIds: [newTab.id], title: "🔥 Do Now", color: "red" });
+  const document = await openPopup();
+  const status = document.getElementById("status");
+  assert.equal(quadrantButton(document, "do").getAttribute("aria-pressed"), "true");
+
+  press(document, "0", "Digit0");
+  await until(() => status.textContent.startsWith("Removed"), "a status message");
+
+  assert.equal(status.textContent, "Removed from 🔥 Do Now");
+  assert.equal(fake.groupOf(newTab.id), null);
+});
+
 test("the remove button takes the tab out of its quadrant and says so", async () => {
   const current = fake.addTab({ active: true });
   fake.addGroup({ tabIds: [current.id], title: "🗑️ Eliminate", color: "grey" });

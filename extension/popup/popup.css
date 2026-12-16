@@ -58,7 +58,7 @@ body {
   --tint: var(--eliminate-tint);
 }
 
-.quadrant:hover {
+.quadrant:hover:not(:disabled) {
   border-color: var(--c);
   box-shadow: var(--shadow);
 }
@@ -68,6 +68,12 @@ body {
   border-color: var(--c);
   background: var(--tint);
   box-shadow: inset 0 0 0 1px var(--c);
+}
+
+/* On a page that can't be filed. */
+.quadrant:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* The quadrant's key, on a tab rising above its band. */

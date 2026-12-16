@@ -1,5 +1,6 @@
 import { DASHBOARD_COMMAND_ID, QUADRANTS, REMOVE_ACTION_ID, loadQuadrants, quadrantActionId } from "../config.js";
 import {
+  canFileTab,
   countTabsByQuadrant,
   getTabQuadrant,
   removeTabFromQuadrant,
@@ -47,6 +48,7 @@ async function render() {
   const tab = await currentTab();
   const counts = await countTabsByQuadrant(tab.windowId);
   const currentKey = await getTabQuadrant(tab);
+  const canFile = canFileTab(tab);
   for (const button of quadrantButtons) {
     const isCurrent = button.dataset.key === currentKey;
     button.querySelector(".label").textContent = quadrants[button.dataset.key].title;
@@ -54,11 +56,13 @@ async function render() {
     button.querySelector(".shortcut").textContent = shortcutOf.get(quadrantActionId(button.dataset.key)) ?? "";
     button.classList.toggle("current", isCurrent);
     button.setAttribute("aria-pressed", String(isCurrent));
+    button.disabled = !canFile;
   }
   removeButton.disabled = currentKey === null;
   removeButton.querySelector(".shortcut").textContent = shortcutOf.get(REMOVE_ACTION_ID) ?? "";
   document.querySelector("#dashboard .shortcut").textContent = shortcutOf.get(DASHBOARD_COMMAND_ID) ?? "";
   titleElement.textContent = tab.title || "Current tab";
+  if (!canFile) showStatus("This page can't be filed");
 }
 
 function showStatus(message, { isError = false } = {}) {
