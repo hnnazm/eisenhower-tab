@@ -11,6 +11,7 @@ Each release's section here becomes its release notes. Versions follow
 - Press F on the dashboard to label every tab in view with one or two keys, then type a label to move the cursor to that tab. It never opens the tab.
 - ⇧J and ⇧K move the cursor to the first tab of the next or previous quadrant.
 - Choose the jump keys in Settings. They default to the home row and sync across your devices.
+- Press / on the dashboard to search your tabs by title or site. Every word must match, as typed or by its letters in order, and the matched letters are marked. Enter puts the cursor on the first match so the keys act on the matches, and Esc clears the search. Close all then closes only the matching Eliminate tabs.
 
 ### Fixed
 

@@ -262,6 +262,15 @@ components:
     rounded: "{rounded.keycap}"
     height: "22px"
     padding: "0 4px"
+  search-line:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    height: "36px"
+    padding: "0 12px 0 8px"
+  search-mark:
+    textColor: "{colors.link}"
   inbox-toggle:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -372,7 +381,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 - **Band Shade** (`band-wash`, black at 14% light / 12% dark): laid over a band under a hovered band button. It only ever darkens the band.
 
 ### Secondary
-- **Chrome Action Blue** (`primary`, `link`, `ring`: #0b57d0 light; #a8c7fa link and primary, #8ab4f8 ring in dark): links, the focus ring, the keyboard cursor and the jump labels that mark where it can go, the "Use the keys here" button, and the one filled button (Save in settings). It is Chrome's UI blue, not Schedule's group blue, and the two are never swapped.
+- **Chrome Action Blue** (`primary`, `link`, `ring`: #0b57d0 light; #a8c7fa link and primary, #8ab4f8 ring in dark): links, the focus ring, the keyboard cursor and the jump labels that mark where it can go, the letters a search matched and the search's marker, the "Use the keys here" button, and the one filled button (Save in settings). It is Chrome's UI blue, not Schedule's group blue, and the two are never swapped.
 
 ### Tertiary
 - **Alert Red** (`danger`, #b3261e light / #f28b82 dark): error status text, and the Close confirmation that appears after Close all asks first.
@@ -430,7 +439,7 @@ Chrome's neutral surfaces carry four borrowed accents, the tab-group colours, ea
 
 - **Inbox:** hidden by default. When opened it becomes a third column (minimum 260px, maximum 22rem) spanning both rows.
 - **Expanded quadrant:** fills the board on its own, and the other three are hidden. An open Inbox keeps its column.
-- **Key bar:** a footer at least 64px tall with 40px gutters. The key legend sits bottom-left, the status line is pushed right, and the "Inbox · N to sort" toggle sits bottom-right.
+- **Key bar:** a footer at least 64px tall with 40px gutters. The key legend sits bottom-left, the status line is pushed right, and the "Inbox · N to sort" toggle sits bottom-right. While a search is typed, the search line fills the space of the legend, All keys and the status line (see Search Line).
 - **Key list:** a fixed popover anchored above the key bar at the left gutter, min(30rem, 100vw − 80px) wide.
 
 **Narrow windows (≤760px).** One column. The page scrolls, each section is at least 220px tall, the gutters drop to 16px and the legend hides. Each band wraps, so its subtitle takes a full line under the label.
@@ -502,7 +511,7 @@ Corners are gentle and nest by size: 12px cards, 10px key tabs and the Focus mar
 - **Error:** status text beside the actions turns Alert Red.
 
 ### Navigation
-The dashboard has no navigation bar. Its chrome is the key bar: the legend (J K move, F jump, 1–4 file, ↵ open, X close), All keys, the status line and the Inbox toggle, in muted 12.5px. The popup's footer holds the status line and the Dashboard and Settings links. The settings page is one column with no navigation.
+The dashboard has no navigation bar. Its chrome is the key bar: the legend (J K move, F jump, / search, 1–4 file, ↵ open, X close), All keys, the status line and the Inbox toggle, in muted 12.5px. The popup's footer holds the status line and the Dashboard and Settings links. The settings page is one column with no navigation.
 
 ### Quadrant Divider (signature)
 The band is at least 52px tall, inset 16px left and 10px right, with a 12px gap. In order it holds the label (title), the subtitle (13px, gives way first), the count pill pushed to the end (an inverted pill: on-colour ground, group-colour bold numerals, 22px tall), any bulk controls, and the expand button (a 16px expand or collapse icon plus a ⇧N keycap). The key tab is at least 52px wide and 23px tall and carries the key numeral. The card below is a plain list.
@@ -518,8 +527,11 @@ The band is at least 52px tall, inset 16px left and 10px right, with a 12px gap.
 ### Jump Label
 While jumping (F), each row in view carries a jump label: a keycap laid over its favicon, its left edge 6px into the row, so titles never move. It is at least 22px square with 4px side padding, a ring-blue hairline and a link-blue 12px/600 legend of one or two keys in capitals, because it marks where the keyboard cursor can go. Once the first key of a two-key label is typed, labels that don't begin with it disappear and the typed key turns muted. Rows out of view get no label. The status line says what to do: "Type a label to jump to its tab · Esc cancels".
 
+### Search Line
+Pressing / hands the key bar to the search, as Vim's / prompt takes its last line: the search line replaces the legend and All keys, the status line steps aside, and the Inbox toggle stays. The line fills the free width as a 36px surface field with a hairline and an 8px radius. It opens with a / keycap as its prompt, holds a borderless 14px ink input with the muted placeholder "Search tabs by title or site", and ends in a muted live count ("3 matches", "1 match", "No matches"). While it has the focus, its border and a 1px outline turn ring blue, as a settings field's do. Matching rows keep their places and the rest are hidden; counts show matches, and a section with none says "No matches.". The letters a search matched turn link blue at the text's own weight, with no background. Enter or a click elsewhere gives the bar back to the legend, and a link-blue 500 marker such as "/deck · 3" sits before the status line until Esc clears the search.
+
 ### Keycap (signature)
-A keycap is at least 20px square with 5px side padding. It has a hairline border with a 2px bottom edge and a 4px radius, sits on the surface, and carries a muted 11px/600 legend. On a band it becomes a 1px `currentColor` outline on a transparent ground, in the band's on-colour. Keycaps appear wherever a key does something: the legend, the expand button (⇧1–⇧4), the Inbox toggle (I), All keys (?), empty-state hints ("Press 2 on a tab to file it here"), the popup's shortcut caps (Alt+Shift+N), the settings shortcut table (22px tall, 12px) and jump labels (see Jump Label). Keycap legends such as ↵, ⇧ and ? are key names, not icons.
+A keycap is at least 20px square with 5px side padding. It has a hairline border with a 2px bottom edge and a 4px radius, sits on the surface, and carries a muted 11px/600 legend. On a band it becomes a 1px `currentColor` outline on a transparent ground, in the band's on-colour. Keycaps appear wherever a key does something: the legend, the expand button (⇧1–⇧4), the Inbox toggle (I), All keys (?), empty-state hints ("Press 2 on a tab to file it here"), the popup's shortcut caps (Alt+Shift+N), the settings shortcut table (22px tall, 12px), jump labels (see Jump Label) and the search line's / prompt. Keycap legends such as ↵, ⇧ and ? are key names, not icons.
 
 ### Popup Quadrant
 A compact divider that is itself the button. It is a 10px card with a square top-left corner, a 19px key tab, and a 34px band holding the label (one line, ellipsized, padded clear of the count pill at top-right). Under the band sit the muted subtitle and the shortcut keycap. On hover the border takes the group colour, with the resting shadow. The current quadrant gets the group tint, a 2px group-colour edge and an ink check mark bottom-right, and its subtitle and shortcut switch to `muted-on-tint`. On a page that can't be filed, all four are disabled like the Remove button: half opacity, no hover, and the status line says why.
