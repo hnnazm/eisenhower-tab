@@ -102,12 +102,13 @@ export async function rememberTabQuadrant(tab) {
 }
 
 // Session restore brings quadrant groups back without their titles and
-// colours. Gives each unnamed group the quadrant its pages were filed in.
-export function nameRestoredGroups() {
+// colours. Gives each unnamed group (of those given, or all) the quadrant its
+// pages were filed in.
+export function nameRestoredGroups(groupIds) {
   return withGroupLock(async () => {
     const quadrants = await loadQuadrants();
     for (const group of await chrome.tabGroups.query({})) {
-      if (group.title) continue;
+      if (group.title || (groupIds && !groupIds.includes(group.id))) continue;
       const tabs = await chrome.tabs.query({ groupId: group.id });
       const quadrantKey = await quadrantOfPages(tabs.map(pageOf));
       if (!quadrantKey) continue;

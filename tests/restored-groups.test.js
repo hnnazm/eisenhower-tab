@@ -55,19 +55,23 @@ test("a group restored just after startup is named too", async () => {
   assert.equal(fake.groupOf(restored.id).title, "🔥 Do Now");
 });
 
-test("a group made after the restore period stays unnamed", async (t) => {
+// After the startup period, only a group whose tabs all just opened counts as
+// reopened by Chrome.
+test("a group made by hand from tabs already open stays unnamed", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
-  const filed = fake.addTab({ url: "https://example.com/plan" });
-  await file(filed, "do");
-  await fake.chrome.tabs.remove(filed.id);
+  const open = fake.addTab({ url: "https://example.com/plan" });
+  const closed = fake.addTab({ url: "https://example.com/notes" });
+  await file(open, "do");
+  await file(closed, "do");
+  await fake.chrome.tabs.remove(closed.id);
 
   await startChrome();
   t.mock.timers.tick(10_000);
-  const reopened = fake.addTab({ url: "https://example.com/plan" });
-  fake.addGroup({ tabIds: [reopened.id] });
+  const reopened = fake.addTab({ url: "https://example.com/notes" });
+  fake.addGroup({ tabIds: [open.id, reopened.id] });
   await fake.settle();
 
-  assert.equal(fake.groupOf(reopened.id).title, "");
+  assert.equal(fake.groupOf(open.id).title, "");
 });
 
 test("a restored group takes the quadrant of more than half its pages", async () => {
@@ -135,4 +139,38 @@ test("a tab dragged into a quadrant's group by hand names its restored group", a
   await startChrome();
 
   assert.equal(fake.groupOf(dragged.id).title, "🔥 Do Now");
+});
+
+// Ctrl+Shift+T, or a window reopened from History: Chrome opens the pages in
+// new tabs and puts them in a new, unnamed group.
+test("a group reopened later in the session gets its quadrant's name", async () => {
+  const filed = fake.addTab({ url: "https://example.com/plan" });
+  await file(filed, "do");
+  await fake.chrome.tabs.remove(filed.id);
+
+  const reopened = fake.addTab({ url: "https://example.com/plan" });
+  fake.addGroup({ tabIds: [reopened.id] });
+  await fake.settle();
+
+  assert.equal(fake.groupOf(reopened.id).title, "🔥 Do Now");
+  assert.equal(fake.groupOf(reopened.id).color, "red");
+});
+
+test("reopening a group leaves the user's other unnamed groups alone", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const mine = fake.addTab({ url: "https://example.com/plan" });
+  const closed = fake.addTab({ url: "https://example.com/notes" });
+  await file(mine, "do");
+  await file(closed, "do");
+  await fake.chrome.tabs.remove(closed.id);
+  t.mock.timers.tick(10_000);
+  fake.addGroup({ tabIds: [mine.id] });
+  await fake.settle();
+
+  const reopened = fake.addTab({ url: "https://example.com/notes" });
+  fake.addGroup({ tabIds: [reopened.id] });
+  await fake.settle();
+
+  assert.equal(fake.groupOf(reopened.id).title, "🔥 Do Now");
+  assert.equal(fake.groupOf(mine.id).title, "");
 });

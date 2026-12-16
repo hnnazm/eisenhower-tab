@@ -77,20 +77,34 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if ("url" in changeInfo || "groupId" in changeInfo) return enqueue(() => rememberTabQuadrant(tab));
 });
 
-// Chrome restores the last session's groups without the names and colours
-// the extension gave them, just after it starts. Unnamed groups open then, or
-// made in the few seconds after, are named again by their pages.
+// Chrome restores groups without the names and colours the extension gave
+// them: the last session's just after it starts, and later any it reopens
+// (Ctrl+Shift+T, or a window from History) in new tabs. Unnamed groups open at
+// startup or made in the few seconds after, and new groups of tabs that all
+// just opened, are named again by their pages.
 const RESTORE_PERIOD_MS = 10_000;
 let restoringUntil = 0;
+const tabOpenedAt = new Map();
+
+function openedJustNow(tab) {
+  return Date.now() - (tabOpenedAt.get(tab.id) ?? -Infinity) < RESTORE_PERIOD_MS;
+}
+
+chrome.tabs.onCreated.addListener((tab) => tabOpenedAt.set(tab.id, Date.now()));
+chrome.tabs.onRemoved.addListener((tabId) => tabOpenedAt.delete(tabId));
 
 chrome.runtime.onStartup.addListener(() => {
   restoringUntil = Date.now() + RESTORE_PERIOD_MS;
-  return enqueue(nameRestoredGroups);
+  return enqueue(() => nameRestoredGroups());
 });
 
-chrome.tabGroups.onCreated.addListener(() => {
-  if (Date.now() < restoringUntil) return enqueue(nameRestoredGroups);
-});
+chrome.tabGroups.onCreated.addListener((group) =>
+  enqueue(async () => {
+    if (Date.now() < restoringUntil) return nameRestoredGroups();
+    const tabs = await chrome.tabs.query({ groupId: group.id });
+    if (tabs.every(openedJustNow)) await nameRestoredGroups([group.id]);
+  })
+);
 
 chrome.contextMenus.onClicked.addListener((info, tab) => enqueue(() => perform(info.menuItemId, tab)));
 
