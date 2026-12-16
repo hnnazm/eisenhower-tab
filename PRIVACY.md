@@ -2,7 +2,7 @@
 
 Eisenhower Tab Matrix is a Chrome extension that sorts your open tabs into the four quadrants of the Eisenhower Matrix using Chrome's tab groups. This policy covers what it reads, stores and shares.
 
-Last updated: 16 December 2026
+Last updated: 17 December 2026
 
 ## What the extension reads
 
@@ -24,8 +24,8 @@ The use of information received from Chrome APIs adheres to the Chrome Web Store
 
 ## Source code
 
-The extension is open source under the MIT License: https://vcs.rwx.my/hnnazm/eisenhower-tab
+The extension is open source under the MIT License: https://github.com/hnnazm/eisenhower-tab
 
 ## Contact
 
-Questions about this policy: https://vcs.rwx.my/hnnazm/eisenhower-tab/issues
+Questions about this policy: https://github.com/hnnazm/eisenhower-tab/issues
