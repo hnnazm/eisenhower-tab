@@ -1,6 +1,6 @@
 # Chrome Web Store assets
 
-The listing's screenshots and promo tiles, in `images/`, and the pages they are rendered from.
+What the Chrome Web Store listing needs besides the zip: the screenshots and promo tiles in `images/`, with the pages they are rendered from, and the answers for the Developer Dashboard's Privacy tab in [`privacy-practices.md`](privacy-practices.md).
 
 ## Render the images
 

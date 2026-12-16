@@ -38,7 +38,7 @@ The package holds the committed `extension/` folder plus `LICENSE`, ready for th
 2. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`; it becomes the release notes.
 3. Merge to `main`, then tag that commit `vX.Y.Z` and push the tag.
 
-CI runs the tests on every push to `main` and on pull requests. A version tag also builds the zip and publishes a release with it attached. The release fails if the tag doesn't match the manifest version or the changelog has no notes for it. Uploading the zip to the Chrome Web Store is done by hand.
+CI runs the tests on every push to `main` and on pull requests. A version tag also builds the zip and publishes a release with it attached. The release fails if the tag doesn't match the manifest version or the changelog has no notes for it. Uploading the zip to the Chrome Web Store is done by hand, along with the listing's images and Privacy tab answers in [`store/`](store/README.md).
 
 ## License
 
