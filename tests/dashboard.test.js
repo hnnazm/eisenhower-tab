@@ -268,6 +268,21 @@ test("Close all still works when a listed tab was closed elsewhere", async () =>
   assert.equal(fake.hasTab(doomed[1].id), false);
 });
 
+test("Close all leaves dashboards open even when they sit in Eliminate", async () => {
+  const junk = fake.addTab({ title: "Junk" });
+  dashboardTab = fake.addTab({ title: "Tab Matrix", url: "chrome-extension://fake/dashboard/dashboard.html" });
+  const otherDashboard = fake.addTab({ title: "Tab Matrix", url: "chrome://newtab/" });
+  fake.addGroup({ tabIds: [junk.id, dashboardTab.id, otherDashboard.id], title: "🗑️ Eliminate", color: "grey" });
+  const document = await openDashboard();
+  document.getElementById("close-eliminate").click();
+
+  const status = await clickAndWaitForStatus(document, document.getElementById("confirm-close-yes"));
+
+  assert.equal(status.textContent, "Closed 1 tab");
+  assert.equal(fake.hasTab(junk.id), false);
+  assert.ok(fake.hasTab(dashboardTab.id) && fake.hasTab(otherDashboard.id));
+});
+
 function shownTitles(document, key) {
   return rows(document, key).map((r) => r.title);
 }

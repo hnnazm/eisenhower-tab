@@ -182,15 +182,6 @@ function tabRow(tab, quadrants, currentKey, { windowNumber, isFocus }) {
   return row;
 }
 
-// Every tab by quadrant, except the tab this page is shown in.
-async function listOtherTabs() {
-  const self = await chrome.tabs.getCurrent();
-  const lists = await listTabsByQuadrant();
-  return Object.fromEntries(
-    Object.entries(lists).map(([key, tabs]) => [key, tabs.filter((tab) => tab.id !== self?.id)])
-  );
-}
-
 // The tabs waiting in the Inbox and filed in quadrants at the last render, for
 // the messages shown when there is nothing else to show.
 let unsortedCount = 0;
@@ -233,7 +224,7 @@ let cursorIndex;
 async function render() {
   const quadrants = await loadQuadrants();
   jumpKeys = await loadJumpKeys();
-  const listed = await listOtherTabs();
+  const listed = await listTabsByQuadrant();
   const columns = { ...quadrants, [INBOX.key]: INBOX };
   const focus = listed.do[0] ?? listed.schedule[0];
   const windowNumberOf = windowNumbers(Object.values(listed).flat());
@@ -385,7 +376,7 @@ document.getElementById("confirm-close-no").addEventListener("click", () => show
 document.getElementById("confirm-close-yes").addEventListener("click", () =>
   act(async () => {
     showConfirmation(false);
-    const { eliminate } = await listOtherTabs();
+    const { eliminate } = await listTabsByQuadrant();
     const tabIds = eliminate.map((tab) => tab.id);
     await chrome.tabs.remove(tabIds);
     return `Closed ${tabCount(tabIds.length)}`;
