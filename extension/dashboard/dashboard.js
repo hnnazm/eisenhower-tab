@@ -1,6 +1,7 @@
 import { QUADRANTS, loadQuadrants } from "../config.js";
 import { listTabsByQuadrant, removeTabFromQuadrant, toggleTabQuadrant } from "../quadrants.js";
 import { DEFAULT_JUMP_KEYS, jumpLabels, loadJumpKeys } from "../jump-keys.js";
+import { matchesSearch } from "../search.js";
 import { focusTab } from "../tabs.js";
 
 const INBOX = { key: "inbox", title: "Inbox", subtitle: "Not in a quadrant" };
@@ -251,6 +252,7 @@ async function render() {
   showEmptyHints();
   noFocus.hidden = Boolean(focus);
   showNoFocusMessage();
+  applySearch();
   restoreCursor();
   drawJumpLabels();
 }
@@ -438,6 +440,45 @@ function showKeyHelp(visible) {
 
 keyHelpToggle.addEventListener("click", () => showKeyHelp(keyHelp.hidden));
 
+// ---- Search ----------------------------------------------------------------
+
+const legend = document.querySelector(".legend");
+const searchLine = document.getElementById("search");
+const searchField = document.getElementById("search-field");
+
+// While searching, the search line takes the legend's place in the key bar,
+// like Vim's / prompt.
+function showSearchLine(visible) {
+  searchLine.hidden = !visible;
+  legend.hidden = visible;
+  keyHelpToggle.hidden = visible;
+  statusElement.hidden = visible;
+}
+
+function openSearch() {
+  showSearchLine(true);
+  searchField.focus();
+}
+
+// Hides the rows whose title and host don't match the search.
+function applySearch() {
+  for (const row of board.querySelectorAll("li.tab")) {
+    const shown = { title: row.querySelector(".title").textContent, host: row.querySelector(".host").textContent };
+    row.hidden = !matchesSearch(searchField.value, shown);
+  }
+}
+
+searchField.addEventListener("input", applySearch);
+
+// Shows every tab again and puts the cursor back on its tab.
+function clearSearch() {
+  searchField.value = "";
+  showSearchLine(false);
+  applySearch();
+  searchField.blur();
+  restoreCursor();
+}
+
 // Esc closes the innermost thing open: the key list, then an expanded quadrant.
 function escape() {
   if (!keyHelp.hidden) showKeyHelp(false);
@@ -594,6 +635,7 @@ const KEY_ACTIONS = {
   j: () => moveCursor(visibleRows(), 1),
   k: () => moveCursor(visibleRows(), -1),
   f: startJump,
+  "/": openSearch,
   i: toggleInbox,
   x: () => withCursorTab(closeTab)
 };
@@ -612,6 +654,8 @@ const QUADRANT_BY_DIGIT = Object.fromEntries(QUADRANT_KEYS.map((key, index) => [
 // handled here, not left to the button, so it opens the tab exactly once; on
 // any other button it stays that button's.
 function keyAction(event) {
+  // Keys typed in the search field are the field's, except Esc.
+  if (event.target === searchField) return event.key === "Escape" ? clearSearch : undefined;
   if (event.ctrlKey || event.altKey || event.metaKey) return undefined;
   if (jump) return jumpKeyAction(event);
   const quadrantKey = QUADRANT_BY_DIGIT[event.code];

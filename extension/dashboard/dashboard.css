@@ -616,6 +616,44 @@ body.keys-asleep .legend {
   color: var(--ink);
 }
 
+/* The search line: takes the legend's place in the key bar while searching,
+   styled as a settings field with the / keycap as its prompt. */
+#search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  transition: border-color 150ms var(--ease);
+}
+
+#search:focus-within {
+  border-color: var(--ring);
+  outline: 1px solid var(--ring);
+}
+
+#search-field {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+#search-field::placeholder {
+  color: var(--muted);
+}
+
 #status {
   margin-left: auto;
   overflow: hidden;

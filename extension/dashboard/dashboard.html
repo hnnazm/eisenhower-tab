@@ -16,11 +16,16 @@
     <span class="legend">
       <span><kbd>J</kbd> <kbd>K</kbd> move</span>
       <span><kbd>F</kbd> jump</span>
+      <span><kbd>/</kbd> search</span>
       <span><kbd>1</kbd>–<kbd>4</kbd> file</span>
       <span><kbd>↵</kbd> open</span>
       <span><kbd>X</kbd> close</span>
     </span>
     <button id="key-help-toggle" type="button" aria-expanded="false" aria-controls="key-help" aria-keyshortcuts="?">All keys <kbd>?</kbd></button>
+    <div id="search" role="search" hidden>
+      <kbd aria-hidden="true">/</kbd>
+      <input id="search-field" type="text" autocomplete="off" spellcheck="false" placeholder="Search tabs by title or site" aria-label="Search tabs by title or site" />
+    </div>
     <span id="status" role="status"></span>
     <button id="inbox-toggle" type="button" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="i"></button>
   </footer>
@@ -30,6 +35,7 @@
       <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Move to the next or previous tab</dd>
       <dt><kbd>⇧J</kbd> <kbd>⇧K</kbd></dt><dd>Move to the next or previous quadrant</dd>
       <dt><kbd>F</kbd></dt><dd>Jump to a tab by its label</dd>
+      <dt><kbd>/</kbd></dt><dd>Search tabs by title or site</dd>
       <dt><kbd>↵</kbd></dt><dd>Switch to the tab</dd>
       <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>File the tab in a quadrant, or take it out if it's already there</dd>
       <dt><kbd>0</kbd></dt><dd>Send the tab back to the Inbox</dd>

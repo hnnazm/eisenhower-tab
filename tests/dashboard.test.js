@@ -443,7 +443,9 @@ test("the keyboard cursor starts on the focus tab", async () => {
 
 function press(document, key, options = {}) {
   const target = document.activeElement ?? document.body;
-  target.dispatchEvent(new document.defaultView.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options }));
+  const event = new document.defaultView.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
+  target.dispatchEvent(event);
+  return event;
 }
 
 // One tab in each of the first three quadrants, in matrix order.
@@ -750,8 +752,9 @@ test("? lists every key, and Esc hides the list", async () => {
   press(document, "?");
   assert.equal(help.hidden, false);
   const keys = [...help.querySelectorAll("dt")].map((dt) => dt.textContent);
-  assert.deepEqual(keys, ["J K", "⇧J ⇧K", "F", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
+  assert.deepEqual(keys, ["J K", "⇧J ⇧K", "F", "/", "↵", "1–4", "0", "X", "⇧1–4", "I", "Esc", "?"]);
   assert.match(document.querySelector(".legend").textContent, /F jump/);
+  assert.match(document.querySelector(".legend").textContent, /\/ search/);
 
   pressDigit(document, 3, { shiftKey: true });
   press(document, "Escape");
@@ -1182,4 +1185,116 @@ test("an icon that can't load leaves its space blank", async () => {
   icon.dispatchEvent(new document.defaultView.Event("error"));
 
   assert.ok(icon.classList.contains("missing"));
+});
+
+function searchField(document) {
+  return document.getElementById("search-field");
+}
+
+// Fills the search field as typing would; jsdom doesn't type from key events.
+function typeSearch(document, text) {
+  const field = searchField(document);
+  field.value = text;
+  field.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+}
+
+function visibleTitles(document) {
+  return [...document.querySelectorAll("li.tab")]
+    .filter((tabRow) => !tabRow.closest("[hidden]"))
+    .map((tabRow) => tabRow.querySelector(".title").textContent);
+}
+
+test("/ opens the search line in place of the legend", async () => {
+  fileOneTabEach();
+  const document = await openDashboard();
+
+  const event = press(document, "/");
+
+  assert.equal(event.defaultPrevented, true, "the / isn't typed into the field");
+  assert.equal(document.getElementById("search").hidden, false);
+  assert.equal(document.activeElement, searchField(document));
+  assert.equal(document.querySelector(".legend").hidden, true);
+  assert.equal(document.getElementById("key-help-toggle").hidden, true);
+  assert.equal(document.getElementById("status").hidden, true);
+  assert.equal(document.getElementById("inbox-toggle").hidden, false);
+});
+
+// Three tabs in Do Now with distinct titles and hosts.
+function fileThreeToSearch() {
+  const tabs = [
+    fake.addTab({ title: "Q3 board deck", url: "https://docs.example.com/deck" }),
+    fake.addTab({ title: "Invoice 2291", url: "https://billing.example.com/2291" }),
+    fake.addTab({ title: "News", url: "https://news.example.org/" })
+  ];
+  fake.addGroup({ tabIds: tabs.map((tab) => tab.id), title: "🔥 Do Now", color: "red" });
+  return tabs;
+}
+
+test("typing a search hides the tabs that don't match", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+
+  typeSearch(document, "DECK");
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck"]);
+
+  typeSearch(document, "billing");
+  assert.deepEqual(visibleTitles(document), ["Invoice 2291"], "the host counts too");
+
+  typeSearch(document, "");
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Invoice 2291", "News"]);
+});
+
+test("keys typed in the search field don't act on tabs", async () => {
+  const [deck] = fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+
+  const keys = [["j"], ["k"], ["f"], ["x"], ["i"], ["?"], ["/"], ["J", { shiftKey: true }], ["1", { code: "Digit1" }], ["0", { code: "Digit0" }], ["!", { code: "Digit1", shiftKey: true }]];
+  for (const [key, options] of keys) {
+    assert.equal(press(document, key, options).defaultPrevented, false, key);
+  }
+  await settle();
+
+  assert.equal(document.activeElement, searchField(document));
+  assert.deepEqual(shownJumpLabels(document), []);
+  assert.equal(section(document, "inbox").hidden, true);
+  assert.equal(document.getElementById("key-help").hidden, true);
+  assert.deepEqual(visibleQuadrants(document), ["do", "schedule", "delegate", "eliminate"]);
+  assert.equal(fake.calls("tabs.remove"), 0);
+  assert.equal(fake.groupOf(deck.id).title, "🔥 Do Now");
+});
+
+test("Esc while searching clears the search and gives back the legend", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "j");
+  press(document, "/");
+  typeSearch(document, "news");
+
+  const event = press(document, "Escape");
+
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(document.getElementById("search").hidden, true);
+  assert.equal(searchField(document).value, "");
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Invoice 2291", "News"]);
+  assert.equal(document.querySelector(".legend").hidden, false);
+  assert.equal(document.getElementById("key-help-toggle").hidden, false);
+  assert.equal(document.getElementById("status").hidden, false);
+  assert.equal(cursorTitle(document), "Invoice 2291", "the cursor goes back to its tab");
+});
+
+test("a search survives a live update", async () => {
+  fileThreeToSearch();
+  const document = await openDashboard();
+  press(document, "/");
+  typeSearch(document, "deck");
+
+  const notes = fake.addTab({ title: "Deck notes", url: "https://notes.example.com/" });
+  const weather = fake.addTab({ title: "Weather" });
+  fake.addGroup({ tabIds: [notes.id, weather.id], title: "📅 Schedule", color: "blue" });
+  await until(() => rows(document, "schedule").length === 2, "the new tabs to show");
+
+  assert.deepEqual(visibleTitles(document), ["Q3 board deck", "Deck notes"]);
+  assert.equal(document.activeElement, searchField(document), "typing carries on");
 });
