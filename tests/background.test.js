@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installFakeChrome } from "./fake-chrome.js";
 import { QUADRANTS } from "../extension/config.js";
+import { toggleTabQuadrant } from "../extension/quadrants.js";
 
 const manifest = JSON.parse(readFileSync(new URL("../extension/manifest.json", import.meta.url), "utf8"));
 
@@ -171,6 +172,20 @@ test("renaming a label renames its groups in every window", async () => {
 
   assert.equal(fake.groupOf(inFirstWindow.id).title, "Today");
   assert.equal(fake.groupOf(inSecondWindow.id).title, "Today");
+});
+
+// The dashboard and the popup file on their own while the background renames,
+// one window's group after another.
+test("a filing during a label rename joins the renamed group", async () => {
+  const filed = [1, 3, 2].map((windowId) => fake.addTab({ windowId }));
+  const filing = fake.addTab({ windowId: 2 });
+  for (const tab of filed) await fake.chrome.commands.onCommand.dispatch("quadrant-do", tab);
+
+  await fake.chrome.storage.sync.set({ labels: { do: "Today" } });
+  await Promise.all([fake.settle(), toggleTabQuadrant(filing.id, "do")]);
+
+  assert.deepEqual(fake.groups(2).map((group) => group.title), ["Today"]);
+  assert.equal(fake.groupOf(filing.id).id, fake.groupOf(filed[2].id).id);
 });
 
 test("swapping two labels keeps each tab in its quadrant", async () => {

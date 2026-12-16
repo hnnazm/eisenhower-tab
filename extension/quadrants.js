@@ -2,6 +2,7 @@
 // only state: a tab's quadrant is whichever quadrant's label its group's title
 // matches.
 import { loadQuadrants } from "./config.js";
+import { withGroupLock } from "./group-lock.js";
 
 function quadrantKeyForTitle(quadrants, title) {
   return Object.keys(quadrants).find((key) => quadrants[key].title === title) ?? null;
@@ -37,43 +38,49 @@ export function canFileTab(tab) {
 }
 
 // Moves the tab into the quadrant, or takes it out if it is already there.
-export async function toggleTabQuadrant(tabId, quadrantKey) {
-  const quadrants = await loadQuadrants();
-  const tab = await chrome.tabs.get(tabId);
-  if ((await quadrantOfTab(quadrants, tab)) === quadrantKey) {
-    await chrome.tabs.ungroup(tab.id);
-    return "removed";
-  }
-  if (!canFileTab(tab)) throw new Error("This page can't be filed");
-  await addTabToQuadrant(tab, quadrants[quadrantKey]);
-  return "added";
+export function toggleTabQuadrant(tabId, quadrantKey) {
+  return withGroupLock(async () => {
+    const quadrants = await loadQuadrants();
+    const tab = await chrome.tabs.get(tabId);
+    if ((await quadrantOfTab(quadrants, tab)) === quadrantKey) {
+      await chrome.tabs.ungroup(tab.id);
+      return "removed";
+    }
+    if (!canFileTab(tab)) throw new Error("This page can't be filed");
+    await addTabToQuadrant(tab, quadrants[quadrantKey]);
+    return "added";
+  });
 }
 
 // Takes the tab out of its quadrant. Groups that aren't quadrants are left
 // alone. Returns the quadrant the tab left, or null.
-export async function removeTabFromQuadrant(tabId) {
-  const tab = await chrome.tabs.get(tabId);
-  const quadrantKey = await getTabQuadrant(tab);
-  if (quadrantKey) await chrome.tabs.ungroup(tab.id);
-  return quadrantKey;
+export function removeTabFromQuadrant(tabId) {
+  return withGroupLock(async () => {
+    const tab = await chrome.tabs.get(tabId);
+    const quadrantKey = await getTabQuadrant(tab);
+    if (quadrantKey) await chrome.tabs.ungroup(tab.id);
+    return quadrantKey;
+  });
 }
 
 // Renames the groups of every quadrant whose label changed, in all windows.
 // Every affected group is found before any is renamed, so swapping two labels
 // can't merge their groups.
-export async function renameQuadrantGroups(oldQuadrants, newQuadrants) {
-  const renames = [];
-  for (const key of Object.keys(newQuadrants)) {
-    const from = oldQuadrants[key].title;
-    const to = newQuadrants[key].title;
-    if (from === to) continue;
-    for (const group of await chrome.tabGroups.query({ title: from })) {
-      renames.push({ groupId: group.id, title: to });
+export function renameQuadrantGroups(oldQuadrants, newQuadrants) {
+  return withGroupLock(async () => {
+    const renames = [];
+    for (const key of Object.keys(newQuadrants)) {
+      const from = oldQuadrants[key].title;
+      const to = newQuadrants[key].title;
+      if (from === to) continue;
+      for (const group of await chrome.tabGroups.query({ title: from })) {
+        renames.push({ groupId: group.id, title: to });
+      }
     }
-  }
-  for (const { groupId, title } of renames) {
-    await chrome.tabGroups.update(groupId, { title });
-  }
+    for (const { groupId, title } of renames) {
+      await chrome.tabGroups.update(groupId, { title });
+    }
+  });
 }
 
 // Tabs listed under their quadrant; tabs in no quadrant (ungrouped, or in the

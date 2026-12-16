@@ -36,6 +36,28 @@ test("toggling reuses the window's existing quadrant group", async () => {
   assert.equal(fake.groupOf(second.id).id, fake.groupOf(first.id).id);
 });
 
+// The popup, the dashboard and the shortcuts each file on their own, so two
+// filings can be in flight together.
+test("two filings at once in one window create one quadrant group", async () => {
+  const first = fake.addTab();
+  const second = fake.addTab();
+
+  await Promise.all([toggleTabQuadrant(first.id, "do"), toggleTabQuadrant(second.id, "do")]);
+
+  assert.equal(fake.groups(1).length, 1);
+  assert.equal(fake.groupOf(second.id).id, fake.groupOf(first.id).id);
+});
+
+test("a failed filing doesn't block the next one", async () => {
+  const tab = fake.addTab();
+  fake.failNext("tabs.group", new Error("Tabs cannot be edited right now (user may be dragging a tab)."));
+
+  await assert.rejects(toggleTabQuadrant(tab.id, "do"), /Tabs cannot be edited right now/);
+  await toggleTabQuadrant(tab.id, "do");
+
+  assert.equal(fake.groupOf(tab.id).title, "🔥 Do Now");
+});
+
 test("quadrant groups are kept separate per window", async () => {
   const inFirstWindow = fake.addTab({ windowId: 1 });
   const inSecondWindow = fake.addTab({ windowId: 2 });
@@ -131,6 +153,16 @@ test("removing leaves a user-made group alone", async () => {
 
   assert.equal(removed, null);
   assert.equal(fake.groupOf(tab.id).id, userGroup.id);
+});
+
+test("changes to one tab apply in the order they were asked for", async () => {
+  const tab = fake.addTab();
+  await toggleTabQuadrant(tab.id, "do");
+
+  const [, removed] = await Promise.all([toggleTabQuadrant(tab.id, "schedule"), removeTabFromQuadrant(tab.id)]);
+
+  assert.equal(removed, "schedule");
+  assert.equal(fake.groupOf(tab.id), null);
 });
 
 test("counts the tabs in each quadrant of a window", async () => {
